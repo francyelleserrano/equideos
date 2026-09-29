@@ -1,71 +1,93 @@
 import { HttpStatus, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { FichaDto, FichaSexoEnum, FindAllParameters } from './ficha.dto';
 import { v4 as uuidv4 } from 'uuid';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Equideo } from './entities/equideo.entity';
 
 @Injectable()
 export class FichaService {
+    constructor(
+        @InjectRepository(Equideo)
+        private readonly equideoRepository: Repository<Equideo>,
+) {}
 
-//vou criar um array em memória para não ter que usar banco nesse momento
-    private fichas: FichaDto[] = [];
 
-    create(ficha : FichaDto){
+
+     async create(ficha : FichaDto){
         ficha.id = uuidv4();
-        this.fichas.push(ficha);
+        const equideo = this.equideoRepository.create(ficha);
+        await this.equideoRepository.save(equideo);
     }
 
-    findById(id: string): FichaDto {
-        const foundFicha = this.fichas.filter(f => f.id === id);
+    async findById(id: string): Promise<Equideo> {
+        const foundFicha = await this.equideoRepository.findOneBy({ id });
 
-        if (foundFicha.length){
-            return foundFicha[0];
+        if (foundFicha) {
+        return foundFicha;
+    }
+
+    throw new HttpException(
+        `Ficha com id ${id} não encontrada`,
+        HttpStatus.NOT_FOUND
+    );
+}
+
+    async findAll(params: FindAllParameters): Promise<Equideo[]> {
+    const fichas = await this.equideoRepository.find();
+
+    return fichas.filter(f => {
+        let match = true;
+
+        if (params.sexo != undefined && !f.sexo.toLowerCase().includes(params.sexo.toLowerCase())) {
+            match = false;
         }
 
-        throw new HttpException(`Ficha com id ${id} não encontrada`, HttpStatus.NOT_FOUND);
+        if (params.idade != undefined && Number(f.idade) !== Number(params.idade)) {
+            match = false;
+        }
+
+        if (params.raca != undefined && !f.raca.toLowerCase().includes(params.raca.toLowerCase())) {
+            match = false;
+        }
+
+        if (params.pelagem != undefined && !f.pelagem.toLowerCase().includes(params.pelagem.toLowerCase())) {
+            match = false;
+        }
+
+        return match;
+    });
+}
+
+    async update(ficha: FichaDto) {
+    const foundFicha = await this.equideoRepository.findOneBy({
+        id: ficha.id
+    });
+
+    if (foundFicha) {
+        await this.equideoRepository.save(ficha);
+        return;
     }
 
-    findAll(params: FindAllParameters): FichaDto[] {
-        return this.fichas.filter(f => {
-            let match = true;
+    throw new HttpException(
+        `Ficha com id ${ficha.id} não encontrada`,
+        HttpStatus.BAD_REQUEST
+    );
+}
 
-            if (params.sexo != undefined && !f.sexo.toLowerCase().includes(params.sexo.toLowerCase())){
-                match = false;
-            }
+        async remove(id: string) {
+        const foundFicha = await this.equideoRepository.findOneBy({
+            id
+        });
 
-            if (params.idade != undefined && Number(f.idade) !== Number(params.idade)){
-                match = false;
-            }
-
-            if (params.raca != undefined && !f.raca.toLowerCase().includes(params.raca.toLowerCase())){
-                match = false;
-            }
-
-            if (params.pelagem != undefined && !f.pelagem.toLowerCase().includes(params.pelagem.toLowerCase())){
-                match = false;
-            }
-
-            return match;
-        })
-    }
-
-    update(ficha: FichaDto){
-        let fichaIndex = this.fichas.findIndex(f => f.id === ficha.id);
-
-        if(fichaIndex >= 0){
-            this.fichas[fichaIndex] = ficha;
+        if (foundFicha) {
+            await this.equideoRepository.remove(foundFicha);
             return;
         }
 
-        throw new HttpException(`Ficha com id ${ficha.id} não encontrada`, HttpStatus.BAD_REQUEST);
-    }
-
-    remove(id: string){
-        let fichaIndex = this.fichas.findIndex(f => f.id === id);
-
-        if(fichaIndex >= 0){
-            this.fichas.splice(fichaIndex, 1);
-            return;
-        }
-
-        throw new HttpException(`Ficha com id ${id} não encontrada`, HttpStatus.BAD_REQUEST);
+        throw new HttpException(
+            `Ficha com id ${id} não encontrada`,
+            HttpStatus.BAD_REQUEST
+        );
     }
 }

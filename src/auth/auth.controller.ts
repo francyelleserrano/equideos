@@ -11,10 +11,10 @@ export class AuthController {
     @Public()
     @HttpCode(HttpStatus.OK)
     @Post('login')
-    signIn(
+    async signIn(
         @Body('nome') nome: string,
         @Body('senha') senha: string
-    ): AuthResponseDto {
-        return this.authService.signIn(nome, senha);
+    ): Promise<AuthResponseDto> {
+        return await this.authService.signIn(nome, senha);
     }
 }

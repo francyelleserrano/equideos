@@ -44,7 +44,7 @@ export class AuthGuard implements CanActivate {
       );
       request['user'] = payload;
     } catch (error) {
-      console.error('AuthGuard JWT Verification Error:', error.message);
+      console.error('AuthGuard JWT Verification Error:', error);
       throw new UnauthorizedException();
     }
     return true;

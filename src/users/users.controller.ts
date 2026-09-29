@@ -9,8 +9,8 @@ export class UsersController {
 
     @Public()
     @Post()
-    create(@Body() user: UserDto){
-        this.usersService.create(user);
+    async create(@Body() user: UserDto){
+        return await this.usersService.create(user);
     }
 }
  

@@ -2,6 +2,7 @@ import { Param, Get, Body, Controller, Post, Put, Delete, Query } from '@nestjs/
 import { FichaDto } from './ficha.dto';
 import type { FindAllParameters } from './ficha.dto';
 import { FichaService } from './ficha.service';
+import { Equideo } from './entities/equideo.entity';
 
 @Controller('ficha')
 export class FichaController {
@@ -21,8 +22,8 @@ export class FichaController {
     }
 
     @Get()
-    findAll(@Query() params: FindAllParameters) : FichaDto[] {
-        return this.fichaService.findAll(params);
+    async findAll(@Query() params: FindAllParameters) : Promise<Equideo[]> {
+        return await this.fichaService.findAll(params);
     }
 
     @Put()

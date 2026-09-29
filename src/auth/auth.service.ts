@@ -2,7 +2,6 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { JwtService } from '@nestjs/jwt';
 import { compareSync as bcryptCompareSync } from 'bcrypt';
-import { Auth } from 'typeorm';
 import { AuthResponseDto } from './auth.dto';
 import { ConfigService } from '@nestjs/config';
 
@@ -17,8 +16,8 @@ export class AuthService {
         this.jwtExpirationTimeInSeconds = Number(this.configService.getOrThrow('JWT_EXPIRATION_TIME'));
     }
 
-    signIn(nome: string, senha: string): AuthResponseDto {
-        const foundUser = this.usersService.findByUserName(nome);
+    async signIn(nome: string, senha: string): Promise<AuthResponseDto> {
+        const foundUser = await this.usersService.findByUserName(nome);
 
         if (!foundUser || !bcryptCompareSync(senha, foundUser.senha)) {
             throw new UnauthorizedException();
