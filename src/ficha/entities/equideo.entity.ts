@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn } from "typeorm";
+import { Column, Entity, PrimaryColumn, ManyToOne, JoinColumn } from "typeorm";
+import { Pelagem } from "./pelagem.entity";
 
 @Entity("Equídeo")
 export class Equideo {
@@ -18,6 +19,10 @@ export class Equideo {
     @Column({ type: "varchar", length: 256 })
     raca!: string;
 
-    @Column({ type: "varchar", length: 256 })
-    pelagem!: string;
+    @Column({ type: "varchar", length: 36, name: "pelagem_id" })
+    pelagemId!: string;
+
+    @ManyToOne(() => Pelagem)
+    @JoinColumn({ name: "pelagem_id" })
+    pelagem!: Pelagem;
 }

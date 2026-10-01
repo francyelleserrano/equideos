@@ -16,7 +16,14 @@ export class FichaService {
 
      async create(ficha : FichaDto){
         ficha.id = uuidv4();
-        const equideo = this.equideoRepository.create(ficha);
+        const equideo = this.equideoRepository.create({
+            id: ficha.id,
+            nome: ficha.nome,
+            sexo: ficha.sexo,
+            idade: ficha.idade,
+            raca: ficha.raca,
+            pelagemId: ficha.pelagemId,
+        });
         await this.equideoRepository.save(equideo);
     }
 
@@ -51,7 +58,7 @@ export class FichaService {
             match = false;
         }
 
-        if (params.pelagem != undefined && !f.pelagem.toLowerCase().includes(params.pelagem.toLowerCase())) {
+        if (params.pelagemId != undefined && !f.pelagemId.toLowerCase().includes(params.pelagemId.toLowerCase())) {
             match = false;
         }
 
@@ -65,7 +72,14 @@ export class FichaService {
     });
 
     if (foundFicha) {
-        await this.equideoRepository.save(ficha);
+        await this.equideoRepository.save({
+            id: ficha.id,
+            nome: ficha.nome,
+            sexo: ficha.sexo,
+            idade: ficha.idade,
+            raca: ficha.raca,
+            pelagemId: ficha.pelagemId,
+        });
         return;
     }
 

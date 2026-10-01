@@ -16,32 +16,30 @@ export class FichaDto {
     @IsString()
     @MinLength(3)
     @MaxLength(256)
-    nome: string;
+    nome!: string;
 
     @Transform(({ value }) => typeof value === 'string' ? value.toUpperCase() as FichaSexoEnum : value)
     @IsEnum(FichaSexoEnum)
-    sexo: FichaSexoEnum;
+    sexo!: FichaSexoEnum;
 
     @Type(() => Number)
     @IsInt()
     @Min(0, { message: 'A idade não pode ser negativa' })
-    idade: number;
+    idade!: number;
 
     @IsNotEmpty()
     @IsString()
     @MaxLength(256)
     @MinLength(3)
-    raca: string;
+    raca!: string;
 
-    @IsString()
-    @MaxLength(256)
-    @MinLength(3)
-    pelagem: string;
+    @IsUUID()
+    pelagemId!: string;
 }
 
 export interface FindAllParameters {
     sexo: FichaSexoEnum;
     idade: number;
     raca: string;
-    pelagem: string;
+    pelagemId: string;
 }
