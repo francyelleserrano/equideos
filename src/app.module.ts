@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { FichaModule } from './ficha/ficha.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
+import { PelagemModule } from './pelagem/pelagem.module';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -21,7 +22,7 @@ import { AuthGuard } from './auth/auth.guard';
       synchronize: true,
     }),
 
-    FichaModule, UsersModule, AuthModule],
+    FichaModule, UsersModule, AuthModule, PelagemModule],
   controllers: [AppController],
   providers: [
     AppService,

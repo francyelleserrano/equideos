@@ -76,6 +76,13 @@
       "**/*.(t|j)s"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^src/(.*)$": "<rootDir>/$1",
+      "^@nestjs/typeorm$": "<rootDir>/__mocks__/@nestjs/typeorm.js"
+    },
+    "transformIgnorePatterns": [
+      "node_modules/(?!(uuid|@nestjs)/)"
+    ]
   }
 }

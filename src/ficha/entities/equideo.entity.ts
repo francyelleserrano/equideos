@@ -1,5 +1,6 @@
-import { Column, Entity, PrimaryColumn, ManyToOne, JoinColumn } from "typeorm";
+import { Column, Entity, PrimaryColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
 import { Pelagem } from "./pelagem.entity";
+import { Foto } from "./foto.entity";
 
 @Entity("Equídeo")
 export class Equideo {
@@ -13,8 +14,8 @@ export class Equideo {
     @Column({ type: "varchar", length: 1 })
     sexo!: string;
 
-    @Column({ type: "int" })
-    idade!: number;
+    @Column({ type: "date", name: "data_nascimento" })
+    dataNascimento!: string;
 
     @Column({ type: "varchar", length: 256 })
     raca!: string;
@@ -25,4 +26,27 @@ export class Equideo {
     @ManyToOne(() => Pelagem)
     @JoinColumn({ name: "pelagem_id" })
     pelagem!: Pelagem;
+
+    @Column({ type: "varchar", length: 36, name: "pai_id", nullable: true })
+    paiId?: string | null;
+
+    @ManyToOne(() => Equideo, { onDelete: "SET NULL" })
+    @JoinColumn({ name: "pai_id" })
+    pai?: Equideo | null;
+
+    @Column({ type: "varchar", length: 36, name: "mae_id", nullable: true })
+    maeId?: string | null;
+
+    @ManyToOne(() => Equideo, { onDelete: "SET NULL" })
+    @JoinColumn({ name: "mae_id" })
+    mae?: Equideo | null;
+
+    @Column({ type: "varchar", length: 256, name: "nome_pai", nullable: true })
+    nomePai?: string | null;
+
+    @Column({ type: "varchar", length: 256, name: "nome_mae", nullable: true })
+    nomeMae?: string | null;
+
+    @OneToMany(() => Foto, (foto) => foto.equideo, { cascade: true })
+    fotos?: Foto[];
 }

@@ -1,5 +1,5 @@
-import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, Min, MinLength } from "class-validator";
-import { Transform, Type } from "class-transformer";
+import { IsArray, IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from "class-validator";
+import { Transform } from "class-transformer";
 
 export enum FichaSexoEnum {
     M = 'M',
@@ -22,10 +22,9 @@ export class FichaDto {
     @IsEnum(FichaSexoEnum)
     sexo!: FichaSexoEnum;
 
-    @Type(() => Number)
-    @IsInt()
-    @Min(0, { message: 'A idade não pode ser negativa' })
-    idade!: number;
+    @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'A data de nascimento deve estar no formato AAAA-MM-DD' })
+    @IsDateString({ strict: true }, { message: 'A data de nascimento não é uma data válida' })
+    dataNascimento!: string;
 
     @IsNotEmpty()
     @IsString()
@@ -35,11 +34,41 @@ export class FichaDto {
 
     @IsUUID()
     pelagemId!: string;
+
+    @IsOptional()
+    @IsUUID()
+    paiId?: string | null;
+
+    @IsOptional()
+    @IsUUID()
+    maeId?: string | null;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(256)
+    nomePai?: string | null;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(256)
+    nomeMae?: string | null;
+
+    @IsOptional()
+    @IsArray()
+    @IsString({ each: true })
+    @IsNotEmpty({ each: true })
+    fotos?: string[];
+}
+
+export class AddFotosUrlsDto {
+    @IsArray()
+    @IsString({ each: true })
+    @IsNotEmpty({ each: true })
+    fotos!: string[];
 }
 
 export interface FindAllParameters {
     sexo: FichaSexoEnum;
-    idade: number;
     raca: string;
     pelagemId: string;
 }

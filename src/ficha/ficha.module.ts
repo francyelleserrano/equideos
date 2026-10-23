@@ -6,10 +6,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Local } from './entities/local.entity';
 import { Caracteristica } from './entities/caracteristica.entity';
 import { Pelagem } from './entities/pelagem.entity';
+import { Foto } from './entities/foto.entity';
+import { StorageModule } from '../common/storage/storage.module';
 
 @Module({
     controllers: [FichaController],
     providers: [FichaService],
-    imports: [TypeOrmModule.forFeature([Equideo, Local, Caracteristica, Pelagem])]
+    imports: [
+        TypeOrmModule.forFeature([Equideo, Foto, Local, Caracteristica, Pelagem]),
+        StorageModule,
+    ]
 })
 export class FichaModule {}
