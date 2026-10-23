@@ -106,6 +106,21 @@ export class FichaService {
         }
     }
 
+    // Calcula a data prevista do parto considerando aproximadamente 340 dias após a cobertura.
+    private calcularDataPrevistaParto(dataCobertura: string): string {
+        const data = new Date(`${dataCobertura}T12:00:00`);
+        data.setDate(data.getDate() + 340);
+        
+        const ano = data.getFullYear();
+        const mes = String(data.getMonth() + 1).padStart(2, '0');
+        const dia = String(data.getDate()).padStart(2, '0');
+
+        return `${ano}-${mes}-${dia}`;
+    }
+
+
+
+
     async create(ficha : FichaDto): Promise<Equideo> {
         this.validarDataNascimento(ficha.dataNascimento);
         await this.validarPelagem(ficha.pelagemId);
