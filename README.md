@@ -201,7 +201,7 @@ src/
 ├── auth/                   # Login, AuthGuard e decorador @Public()
 ├── users/                  # Cadastro de usuários (entidade Usuario)
 ├── ficha/                  # Fichas dos equídeos
-│   └── entities/           # Equideo, Foto, Pelagem, Local, Caracteristica
+│   └── entities/           # Equideo, Foto, Pelagem, Local
 ├── pelagem/                # Cadastro e listagem de pelagens
 ├── common/storage/         # Gerenciamento dos arquivos enviados
 └── __mocks__/              # Mocks usados nos testes
