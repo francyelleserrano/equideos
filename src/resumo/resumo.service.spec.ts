@@ -1,14 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { FichaService } from './ficha.service';
+import { ResumoService } from './resumo.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Equideo } from './entities/equideo.entity';
-import { Foto } from './entities/foto.entity';
-import { Pelagem } from './entities/pelagem.entity';
+import { Equideo } from '../entities/equideo.entity';
+import { Foto } from '../entities/foto.entity';
+import { Pelagem } from '../entities/pelagem.entity';
 import { StorageService } from '../common/storage/storage.service';
-import { FichaDto, FichaSexoEnum } from './ficha.dto';
+import { ResumoDto, ResumoSexoEnum } from './resumo.dto';
 
-describe('FichaService', () => {
-  let service: FichaService;
+describe('ResumoService', () => {
+  let service: ResumoService;
 
   const mockEquideoRepository = {
     create: jest.fn().mockImplementation((dto) => dto),
@@ -36,9 +36,9 @@ describe('FichaService', () => {
     deleteFile: jest.fn(),
   };
 
-  const ficha: FichaDto = {
+  const resumo: ResumoDto = {
     nome: 'Trovão',
-    sexo: FichaSexoEnum.M,
+    sexo: ResumoSexoEnum.M,
     dataNascimento: '2020-03-15',
     raca: 'Mangalarga Marchador',
     pelagemId: '3f2b8c1e-0000-4000-8000-000000000000',
@@ -49,7 +49,7 @@ describe('FichaService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        FichaService,
+        ResumoService,
         {
           provide: getRepositoryToken(Equideo),
           useValue: mockEquideoRepository,
@@ -69,27 +69,27 @@ describe('FichaService', () => {
       ],
     }).compile();
 
-    service = module.get<FichaService>(FichaService);
+    service = module.get<ResumoService>(ResumoService);
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  it('should create a ficha when the pelagem exists', async () => {
-    mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: ficha.pelagemId, nome: 'Tordilho' });
-    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...ficha, id: 'novo-id' });
+  it('should create a resumo when the pelagem exists', async () => {
+    mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: resumo.pelagemId, nome: 'Tordilho' });
+    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
 
-    await service.create({ ...ficha });
+    await service.create({ ...resumo });
 
     expect(mockEquideoRepository.save).toHaveBeenCalled();
   });
 
   it('should save the dataNascimento on create', async () => {
-    mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: ficha.pelagemId, nome: 'Tordilho' });
-    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...ficha, id: 'novo-id' });
+    mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: resumo.pelagemId, nome: 'Tordilho' });
+    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
 
-    await service.create({ ...ficha });
+    await service.create({ ...resumo });
 
     expect(mockEquideoRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({ dataNascimento: '2020-03-15' }),
@@ -97,27 +97,27 @@ describe('FichaService', () => {
   });
 
   it('should reject a dataNascimento in the future', async () => {
-    await expect(service.create({ ...ficha, dataNascimento: '2999-01-01' })).rejects.toThrow(
+    await expect(service.create({ ...resumo, dataNascimento: '2999-01-01' })).rejects.toThrow(
       'A data de nascimento não pode ser no futuro',
     );
     expect(mockEquideoRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject a ficha with a nonexistent pelagem on create', async () => {
+  it('should reject a resumo with a nonexistent pelagem on create', async () => {
     mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
 
-    await expect(service.create({ ...ficha })).rejects.toThrow(
-      `Pelagem com id ${ficha.pelagemId} não encontrada`,
+    await expect(service.create({ ...resumo })).rejects.toThrow(
+      `Pelagem com id ${resumo.pelagemId} não encontrada`,
     );
     expect(mockEquideoRepository.save).not.toHaveBeenCalled();
   });
 
-  it('should reject a ficha with a nonexistent pelagem on update', async () => {
-    mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...ficha, id: 'existente' });
+  it('should reject a resumo with a nonexistent pelagem on update', async () => {
+    mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id: 'existente' });
     mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
 
-    await expect(service.update({ ...ficha, id: 'existente' })).rejects.toThrow(
-      `Pelagem com id ${ficha.pelagemId} não encontrada`,
+    await expect(service.update({ ...resumo, id: 'existente' })).rejects.toThrow(
+      `Pelagem com id ${resumo.pelagemId} não encontrada`,
     );
     expect(mockEquideoRepository.save).not.toHaveBeenCalled();
   });
@@ -125,16 +125,16 @@ describe('FichaService', () => {
   describe('filiação', () => {
     const paiId = '11111111-0000-4000-8000-000000000000';
     const maeId = '22222222-0000-4000-8000-000000000000';
-    const pelagem = { id: ficha.pelagemId, nome: 'Tordilho' };
+    const pelagem = { id: resumo.pelagemId, nome: 'Tordilho' };
 
     it('should link pai and mae that exist in the plantel', async () => {
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
       mockEquideoRepository.findOneBy
         .mockResolvedValueOnce({ id: paiId, sexo: 'M' })
         .mockResolvedValueOnce({ id: maeId, sexo: 'F' });
-      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...ficha, id: 'novo-id' });
+      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
 
-      await service.create({ ...ficha, paiId, maeId, nomePai: 'Ignorado' });
+      await service.create({ ...resumo, paiId, maeId, nomePai: 'Ignorado' });
 
       expect(mockEquideoRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({ paiId, maeId, nomePai: null }),
@@ -143,9 +143,9 @@ describe('FichaService', () => {
 
     it('should accept only the names when the parents are not in the plantel', async () => {
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
-      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...ficha, id: 'novo-id' });
+      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
 
-      await service.create({ ...ficha, nomePai: 'Relâmpago', nomeMae: 'Lua' });
+      await service.create({ ...resumo, nomePai: 'Relâmpago', nomeMae: 'Lua' });
 
       expect(mockEquideoRepository.findOneBy).not.toHaveBeenCalled();
       expect(mockEquideoRepository.save).toHaveBeenCalledWith(
@@ -157,7 +157,7 @@ describe('FichaService', () => {
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
       mockEquideoRepository.findOneBy.mockResolvedValueOnce(null);
 
-      await expect(service.create({ ...ficha, paiId })).rejects.toThrow(
+      await expect(service.create({ ...resumo, paiId })).rejects.toThrow(
         `Pai com id ${paiId} não encontrado(a)`,
       );
       expect(mockEquideoRepository.save).not.toHaveBeenCalled();
@@ -167,21 +167,21 @@ describe('FichaService', () => {
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
       mockEquideoRepository.findOneBy.mockResolvedValueOnce({ id: paiId, sexo: 'F' });
 
-      await expect(service.create({ ...ficha, paiId })).rejects.toThrow('O pai precisa ser um macho');
+      await expect(service.create({ ...resumo, paiId })).rejects.toThrow('O pai precisa ser um macho');
     });
 
     it('should reject a male as mae', async () => {
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
       mockEquideoRepository.findOneBy.mockResolvedValueOnce({ id: maeId, sexo: 'M' });
 
-      await expect(service.create({ ...ficha, maeId })).rejects.toThrow('A mãe precisa ser uma fêmea');
+      await expect(service.create({ ...resumo, maeId })).rejects.toThrow('A mãe precisa ser uma fêmea');
     });
 
     it('should reject an equideo as its own pai on update', async () => {
-      mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...ficha, id: paiId });
+      mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id: paiId });
       mockPelagemRepository.findOneBy.mockResolvedValueOnce(pelagem);
 
-      await expect(service.update({ ...ficha, id: paiId, paiId })).rejects.toThrow(
+      await expect(service.update({ ...resumo, id: paiId, paiId })).rejects.toThrow(
         'O equídeo não pode ser pai de si mesmo',
       );
       expect(mockEquideoRepository.save).not.toHaveBeenCalled();

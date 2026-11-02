@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { v4 as uuidv4 } from 'uuid';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Pelagem } from '../ficha/entities/pelagem.entity';
+import { Pelagem } from '../entities/pelagem.entity';
 import { PelagemDto } from './pelagem.dto';
 
 @Injectable()

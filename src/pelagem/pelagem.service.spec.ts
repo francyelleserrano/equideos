@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { PelagemService } from './pelagem.service';
-import { Pelagem } from '../ficha/entities/pelagem.entity';
+import { Pelagem } from '../entities/pelagem.entity';
 
 describe('PelagemService', () => {
   let service: PelagemService;

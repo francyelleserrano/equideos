@@ -1,15 +1,15 @@
 import { HttpStatus, HttpException, Injectable, NotFoundException } from '@nestjs/common';
-import { FichaDto, FichaSexoEnum, FindAllParameters } from './ficha.dto';
+import { ResumoDto, ResumoSexoEnum, FindAllParameters } from './resumo.dto';
 import { v4 as uuidv4 } from 'uuid';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Equideo } from './entities/equideo.entity';
-import { Foto } from './entities/foto.entity';
-import { Pelagem } from './entities/pelagem.entity';
+import { Equideo } from '../entities/equideo.entity';
+import { Foto } from '../entities/foto.entity';
+import { Pelagem } from '../entities/pelagem.entity';
 import { StorageService } from '../common/storage/storage.service';
 
 @Injectable()
-export class FichaService {
+export class ResumoService {
     constructor(
         @InjectRepository(Equideo)
         private readonly equideoRepository: Repository<Equideo>,
@@ -33,11 +33,11 @@ export class FichaService {
 
     private async validarProgenitor(
         progenitorId: string,
-        sexoEsperado: FichaSexoEnum,
+        sexoEsperado: ResumoSexoEnum,
         papel: 'Pai' | 'Mãe',
-        fichaId?: string,
+        resumoId?: string,
     ): Promise<void> {
-        if (progenitorId === fichaId) {
+        if (progenitorId === resumoId) {
             throw new HttpException(
                 `O equídeo não pode ser ${papel.toLowerCase()} de si mesmo`,
                 HttpStatus.BAD_REQUEST
@@ -59,32 +59,32 @@ export class FichaService {
         }
     }
 
-    private async validarFiliacao(ficha: FichaDto): Promise<void> {
-        if (ficha.paiId) {
-            await this.validarProgenitor(ficha.paiId, FichaSexoEnum.M, 'Pai', ficha.id);
+    private async validarFiliacao(resumo: ResumoDto): Promise<void> {
+        if (resumo.paiId) {
+            await this.validarProgenitor(resumo.paiId, ResumoSexoEnum.M, 'Pai', resumo.id);
         }
 
-        if (ficha.maeId) {
-            await this.validarProgenitor(ficha.maeId, FichaSexoEnum.F, 'Mãe', ficha.id);
+        if (resumo.maeId) {
+            await this.validarProgenitor(resumo.maeId, ResumoSexoEnum.F, 'Mãe', resumo.id);
         }
     }
 
-    // Quando o pai ou a mãe tem ficha no plantel, o nome vem pela relação,
+    // Quando o pai ou a mãe tem resumo cadastrado, o nome vem pela relação,
     // então o nome em texto livre é descartado para não haver dois valores.
-    private montarFiliacao(ficha: FichaDto) {
-        let nomePai = ficha.nomePai;
-        if (ficha.paiId) {
+    private montarFiliacao(resumo: ResumoDto) {
+        let nomePai = resumo.nomePai;
+        if (resumo.paiId) {
             nomePai = null;
         }
 
-        let nomeMae = ficha.nomeMae;
-        if (ficha.maeId) {
+        let nomeMae = resumo.nomeMae;
+        if (resumo.maeId) {
             nomeMae = null;
         }
 
         return {
-            paiId: ficha.paiId,
-            maeId: ficha.maeId,
+            paiId: resumo.paiId,
+            maeId: resumo.maeId,
             nomePai,
             nomeMae,
         };
@@ -121,52 +121,52 @@ export class FichaService {
 
 
 
-    async create(ficha : FichaDto): Promise<Equideo> {
-        this.validarDataNascimento(ficha.dataNascimento);
-        await this.validarPelagem(ficha.pelagemId);
-        await this.validarFiliacao(ficha);
+    async create(resumo : ResumoDto): Promise<Equideo> {
+        this.validarDataNascimento(resumo.dataNascimento);
+        await this.validarPelagem(resumo.pelagemId);
+        await this.validarFiliacao(resumo);
 
-        ficha.id = uuidv4();
+        resumo.id = uuidv4();
         const equideo = this.equideoRepository.create({
-            id: ficha.id,
-            nome: ficha.nome,
-            sexo: ficha.sexo,
-            dataNascimento: ficha.dataNascimento,
-            raca: ficha.raca,
-            pelagemId: ficha.pelagemId,
-            ...this.montarFiliacao(ficha),
+            id: resumo.id,
+            nome: resumo.nome,
+            sexo: resumo.sexo,
+            dataNascimento: resumo.dataNascimento,
+            raca: resumo.raca,
+            pelagemId: resumo.pelagemId,
+            ...this.montarFiliacao(resumo),
         });
         const savedEquideo = await this.equideoRepository.save(equideo);
 
-        if (ficha.fotos && ficha.fotos.length > 0) {
-            await this.addFotos(ficha.id, ficha.fotos);
+        if (resumo.fotos && resumo.fotos.length > 0) {
+            await this.addFotos(resumo.id, resumo.fotos);
         }
 
-        return this.findById(ficha.id);
+        return this.findById(resumo.id);
     }
 
     async findById(id: string): Promise<Equideo> {
-        const foundFicha = await this.equideoRepository.findOne({
+        const foundResumo = await this.equideoRepository.findOne({
             where: { id },
             relations: { fotos: true, pelagem: true, pai: true, mae: true },
         });
 
-        if (foundFicha) {
-            return foundFicha;
+        if (foundResumo) {
+            return foundResumo;
         }
 
         throw new HttpException(
-            `Ficha com id ${id} não encontrada`,
+            `Resumo com id ${id} não encontrado`,
             HttpStatus.NOT_FOUND
         );
     }
 
     async findAll(params: FindAllParameters): Promise<Equideo[]> {
-        const fichas = await this.equideoRepository.find({
+        const resumos = await this.equideoRepository.find({
             relations: { fotos: true, pelagem: true, pai: true, mae: true },
         });
 
-        return fichas.filter(f => {
+        return resumos.filter(f => {
             let match = true;
 
             if (params.sexo != undefined && !f.sexo.toLowerCase().includes(params.sexo.toLowerCase())) {
@@ -185,35 +185,35 @@ export class FichaService {
         });
     }
 
-    async update(ficha: FichaDto): Promise<Equideo> {
-        const foundFicha = await this.equideoRepository.findOneBy({
-            id: ficha.id
+    async update(resumo: ResumoDto): Promise<Equideo> {
+        const foundResumo = await this.equideoRepository.findOneBy({
+            id: resumo.id
         });
 
-        if (foundFicha) {
-            this.validarDataNascimento(ficha.dataNascimento);
-            await this.validarPelagem(ficha.pelagemId);
-            await this.validarFiliacao(ficha);
+        if (foundResumo) {
+            this.validarDataNascimento(resumo.dataNascimento);
+            await this.validarPelagem(resumo.pelagemId);
+            await this.validarFiliacao(resumo);
 
             await this.equideoRepository.save({
-                id: ficha.id,
-                nome: ficha.nome,
-                sexo: ficha.sexo,
-                dataNascimento: ficha.dataNascimento,
-                raca: ficha.raca,
-                pelagemId: ficha.pelagemId,
-                ...this.montarFiliacao(ficha),
+                id: resumo.id,
+                nome: resumo.nome,
+                sexo: resumo.sexo,
+                dataNascimento: resumo.dataNascimento,
+                raca: resumo.raca,
+                pelagemId: resumo.pelagemId,
+                ...this.montarFiliacao(resumo),
             });
 
-            if (ficha.fotos && ficha.fotos.length > 0) {
-                await this.addFotos(ficha.id!, ficha.fotos);
+            if (resumo.fotos && resumo.fotos.length > 0) {
+                await this.addFotos(resumo.id!, resumo.fotos);
             }
 
-            return this.findById(ficha.id!);
+            return this.findById(resumo.id!);
         }
 
         throw new HttpException(
-            `Ficha com id ${ficha.id} não encontrada`,
+            `Resumo com id ${resumo.id} não encontrado`,
             HttpStatus.BAD_REQUEST
         );
     }
@@ -245,28 +245,28 @@ export class FichaService {
     }
 
     async remove(id: string): Promise<void> {
-        const foundFicha = await this.equideoRepository.findOne({
+        const foundResumo = await this.equideoRepository.findOne({
             where: { id },
             relations: { fotos: true },
         });
 
-        if (foundFicha) {
-            if (foundFicha.fotos && foundFicha.fotos.length > 0) {
-                for (const foto of foundFicha.fotos) {
+        if (foundResumo) {
+            if (foundResumo.fotos && foundResumo.fotos.length > 0) {
+                for (const foto of foundResumo.fotos) {
                     this.storageService.deleteFile(foto.url);
                 }
             }
 
             // Os filhos mantêm o nome do pai ou da mãe que saiu
-            await this.equideoRepository.update({ paiId: id }, { paiId: null, nomePai: foundFicha.nome });
-            await this.equideoRepository.update({ maeId: id }, { maeId: null, nomeMae: foundFicha.nome });
+            await this.equideoRepository.update({ paiId: id }, { paiId: null, nomePai: foundResumo.nome });
+            await this.equideoRepository.update({ maeId: id }, { maeId: null, nomeMae: foundResumo.nome });
 
-            await this.equideoRepository.remove(foundFicha);
+            await this.equideoRepository.remove(foundResumo);
             return;
         }
 
         throw new HttpException(
-            `Ficha com id ${id} não encontrada`,
+            `Resumo com id ${id} não encontrado`,
             HttpStatus.BAD_REQUEST
         );
     }
