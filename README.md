@@ -101,20 +101,20 @@ Todas as rotas exigem um token JWT, exceto o cadastro de usuário e o login.
 | POST   | `/users`      |   ✅    | Cadastra um usuário (`nome`, `senha`)       |
 | POST   | `/auth/login` |   ✅    | Autentica e retorna o token JWT             |
 
-### Fichas de equídeos
+### Resumo dos equídeos
 
 | Método | Rota                         | Descrição                                               |
 | ------ | ---------------------------- | ------------------------------------------------------- |
-| POST   | `/ficha`                     | Cria uma ficha                                          |
-| GET    | `/ficha`                     | Lista as fichas (com filtros opcionais, ver abaixo)     |
-| GET    | `/ficha/:id`                 | Busca uma ficha pelo id                                 |
-| PUT    | `/ficha`                     | Atualiza uma ficha (o `id` vai no corpo)                |
-| DELETE | `/ficha/:id`                 | Remove a ficha e os arquivos de foto associados         |
-| POST   | `/ficha/:id/fotos`           | Envia até 10 imagens (`multipart/form-data`, campo `files`) |
-| POST   | `/ficha/:id/fotos/urls`      | Associa fotos por URL (`{ "fotos": ["https://..."] }`)  |
-| DELETE | `/ficha/:id/fotos/:fotoId`   | Remove uma foto da ficha                                |
+| POST   | `/resumo`                     | Cria um resumo                                           |
+| GET    | `/resumo`                     | Lista os resumos (com filtros opcionais, ver abaixo)   |
+| GET    | `/resumo/:id`                 | Busca um resumo pelo id                                  |
+| PUT    | `/resumo`                     | Atualiza um resumo (o `id` vai no corpo)                 |
+| DELETE | `/resumo/:id`                 | Remove o resumo e os arquivos de foto associados        |
+| POST   | `/resumo/:id/fotos`           | Envia até 10 imagens (`multipart/form-data`, campo `files`) |
+| POST   | `/resumo/:id/fotos/urls`      | Associa fotos por URL (`{ "fotos": ["https://..."] }`)  |
+| DELETE | `/resumo/:id/fotos/:fotoId`   | Remove uma foto do resumo                                |
 
-#### Corpo de uma ficha
+#### Corpo de um resumo
 
 ```json
 {
@@ -137,34 +137,34 @@ Todas as rotas exigem um token JWT, exceto o cadastro de usuário e o login.
 | `dataNascimento` | Data no formato `AAAA-MM-DD`; não pode ser no futuro |
 | `raca`      | Texto, 3 a 256 caracteres                               |
 | `pelagemId` | UUID de uma pelagem cadastrada (ver [Pelagens](#pelagens)); um id inexistente retorna `400` |
-| `paiId`     | _(opcional)_ UUID da ficha do pai; precisa ser um macho |
-| `maeId`     | _(opcional)_ UUID da ficha da mãe; precisa ser uma fêmea |
-| `nomePai`   | _(opcional)_ nome do pai, quando ele não tem ficha |
-| `nomeMae`   | _(opcional)_ nome da mãe, quando ela não tem ficha |
+| `paiId`     | _(opcional)_ UUID do resumo do pai; precisa ser um macho |
+| `maeId`     | _(opcional)_ UUID do resumo da mãe; precisa ser uma fêmea |
+| `nomePai`   | _(opcional)_ nome do pai, quando ele não tem resumo |
+| `nomeMae`   | _(opcional)_ nome da mãe, quando ela não tem resumo |
 | `fotos`     | _(opcional)_ lista de URLs                              |
 
 #### Filiação
 
 A filiação ajuda a planejar os cruzamentos. Para cada progenitor, informe **uma** das opções:
 
-- **O id (`paiId`/`maeId`)**, se o animal tem ficha. Nesse caso, a resposta traz os dados dele em `pai`/`mae`, e o nome em texto livre é ignorado.
+- **O id (`paiId`/`maeId`)**, se o animal tem resumo cadastrado. Nesse caso, a resposta traz os dados dele em `pai`/`mae`, e o nome em texto livre é ignorado.
 - **Só o nome (`nomePai`/`nomeMae`)**, se o animal não está cadastrado (por exemplo, um cavalo de outro haras).
 
-A API retorna `400` se o id não existir, se o pai não for macho, se a mãe não for fêmea ou se o animal for indicado como pai ou mãe de si mesmo. Quando uma ficha é removida, os filhos mantêm o nome dela em `nomePai`/`nomeMae`.
+A API retorna `400` se o id não existir, se o pai não for macho, se a mãe não for fêmea ou se o animal for indicado como pai ou mãe de si mesmo. Quando um resumo é removido, os filhos mantêm o nome do animal em `nomePai`/`nomeMae`.
 
 #### Filtros da listagem
 
-`GET /ficha` aceita os parâmetros de consulta `sexo`, `raca` e `pelagemId`, que podem ser combinados:
+`GET /resumo` aceita os parâmetros de consulta `sexo`, `raca` e `pelagemId`, que podem ser combinados:
 
 ```bash
-curl "http://localhost:3000/ficha?sexo=F&raca=crioulo" \
+curl "http://localhost:3000/resumo?sexo=F&raca=crioulo" \
   -H "Authorization: Bearer <token>"
 ```
 
 #### Upload de fotos
 
 ```bash
-curl -X POST http://localhost:3000/ficha/<id>/fotos \
+curl -X POST http://localhost:3000/resumo/<id>/fotos \
   -H "Authorization: Bearer <token>" \
   -F "files=@cavalo1.jpg" \
   -F "files=@cavalo2.png"
@@ -179,7 +179,7 @@ São aceitos os formatos jpg, jpeg, png, gif e webp. Os arquivos são salvos na 
 | POST   | `/pelagem` | Cadastra uma pelagem (`nome`, 3 a 256 caracteres) |
 | GET    | `/pelagem` | Lista as pelagens cadastradas, em ordem alfabética |
 
-Cadastre as pelagens antes de criar as fichas e use o `id` retornado no campo `pelagemId`. Nomes repetidos são recusados (`409 Conflict`), mesmo com maiúsculas e minúsculas diferentes.
+Cadastre as pelagens antes de criar os resumos e use o `id` retornado no campo `pelagemId`. Nomes repetidos são recusados (`409 Conflict`), mesmo com maiúsculas e minúsculas diferentes.
 
 ```bash
 curl -X POST http://localhost:3000/pelagem \
@@ -200,8 +200,8 @@ src/
 ├── app.module.ts           # Módulo raiz: banco, configuração e guard global de JWT
 ├── auth/                   # Login, AuthGuard e decorador @Public()
 ├── users/                  # Cadastro de usuários (entidade Usuario)
-├── ficha/                  # Fichas dos equídeos
-│   └── entities/           # Equideo, Foto, Pelagem, Local
+├── resumo/                 # Resumo dos equídeos (rotas /resumo)
+├── entities/               # Entidades compartilhadas: Equideo, Foto, Pelagem, Local, FichaSanitaria, Atendimento, Vacinacao, Reproducao
 ├── pelagem/                # Cadastro e listagem de pelagens
 ├── common/storage/         # Gerenciamento dos arquivos enviados
 └── __mocks__/              # Mocks usados nos testes

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { FichaModule } from './ficha/ficha.module';
+import { ResumoModule } from './resumo/resumo.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PelagemModule } from './pelagem/pelagem.module';
@@ -22,7 +22,7 @@ import { AuthGuard } from './auth/auth.guard';
       synchronize: true,
     }),
 
-    FichaModule, UsersModule, AuthModule, PelagemModule],
+    ResumoModule, UsersModule, AuthModule, PelagemModule],
   controllers: [AppController],
   providers: [
     AppService,
