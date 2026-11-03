@@ -21,16 +21,19 @@ export class Reproducao {
     @Column({ type: "varchar", length: 36, name: "equideo_id" })
     equideoId!: string;
 
-    @ManyToOne(() => Equideo)
+    @ManyToOne(() => Equideo, { onDelete: "CASCADE" })
     @JoinColumn({ name: "equideo_id" })
     equideo!: Equideo;
 
     @Column({ type: "varchar", length: 36, name: "reprodutor_id", nullable: true })
     reprodutorId!: string | null;
 
-    @ManyToOne(() => Equideo, { nullable: true })
+    @ManyToOne(() => Equideo, { nullable: true, onDelete: "SET NULL" })
     @JoinColumn({ name: "reprodutor_id" })
     reprodutor!: Equideo | null;
+
+    @Column({ type: "varchar", length: 256, name: "nome_reprodutor", nullable: true })
+    nomeReprodutor!: string | null;
 
     @Column({ type: "varchar", length: 30, name: "tipo_cobertura" })
     tipoCobertura!: TipoCobertura;

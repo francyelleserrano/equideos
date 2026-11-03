@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
+import { Reproducao } from '../entities/reproducao.entity';
 import { StorageService } from '../common/storage/storage.service';
 import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
 import { ResumoDto, ResumoSexoEnum } from './resumo.dto';
@@ -30,6 +31,10 @@ describe('ResumoService', () => {
 
   const mockPelagemRepository = {
     findOneBy: jest.fn(),
+  };
+
+  const mockReproducaoRepository = {
+    update: jest.fn(),
   };
 
   const mockFichaSanitariaService = {
@@ -66,6 +71,10 @@ describe('ResumoService', () => {
         {
           provide: getRepositoryToken(Pelagem),
           useValue: mockPelagemRepository,
+        },
+        {
+          provide: getRepositoryToken(Reproducao),
+          useValue: mockReproducaoRepository,
         },
         {
           provide: StorageService,
@@ -225,6 +234,10 @@ describe('ResumoService', () => {
       expect(mockEquideoRepository.update).toHaveBeenCalledWith(
         { maeId: paiId },
         { maeId: null, nomeMae: 'Trovão' },
+      );
+      expect(mockReproducaoRepository.update).toHaveBeenCalledWith(
+        { reprodutorId: paiId },
+        { reprodutorId: null, nomeReprodutor: 'Trovão' },
       );
     });
   });

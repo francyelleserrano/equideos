@@ -6,6 +6,7 @@ import { Repository } from 'typeorm';
 import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
+import { Reproducao } from '../entities/reproducao.entity';
 import { StorageService } from '../common/storage/storage.service';
 import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
 
@@ -18,6 +19,8 @@ export class ResumoService {
         private readonly fotoRepository: Repository<Foto>,
         @InjectRepository(Pelagem)
         private readonly pelagemRepository: Repository<Pelagem>,
+        @InjectRepository(Reproducao)
+        private readonly reproducaoRepository: Repository<Reproducao>,
         private readonly storageService: StorageService,
         private readonly fichaSanitariaService: FichaSanitariaService,
     ) {}
@@ -107,21 +110,6 @@ export class ResumoService {
             );
         }
     }
-
-    // Calcula a data prevista do parto considerando aproximadamente 340 dias após a cobertura.
-    private calcularDataPrevistaParto(dataCobertura: string): string {
-        const data = new Date(`${dataCobertura}T12:00:00`);
-        data.setDate(data.getDate() + 340);
-        
-        const ano = data.getFullYear();
-        const mes = String(data.getMonth() + 1).padStart(2, '0');
-        const dia = String(data.getDate()).padStart(2, '0');
-
-        return `${ano}-${mes}-${dia}`;
-    }
-
-
-
 
     async create(resumo : ResumoDto): Promise<Equideo> {
         this.validarDataNascimento(resumo.dataNascimento);
@@ -263,6 +251,9 @@ export class ResumoService {
             // Os filhos mantêm o nome do pai ou da mãe que saiu
             await this.equideoRepository.update({ paiId: id }, { paiId: null, nomePai: foundResumo.nome });
             await this.equideoRepository.update({ maeId: id }, { maeId: null, nomeMae: foundResumo.nome });
+
+            // As coberturas feitas por um garanhão que saiu mantêm o nome dele
+            await this.reproducaoRepository.update({ reprodutorId: id }, { reprodutorId: null, nomeReprodutor: foundResumo.nome });
 
             await this.equideoRepository.remove(foundResumo);
             return;
