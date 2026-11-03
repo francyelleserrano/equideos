@@ -7,6 +7,7 @@ import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
 import { StorageService } from '../common/storage/storage.service';
+import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
 
 @Injectable()
 export class ResumoService {
@@ -18,6 +19,7 @@ export class ResumoService {
         @InjectRepository(Pelagem)
         private readonly pelagemRepository: Repository<Pelagem>,
         private readonly storageService: StorageService,
+        private readonly fichaSanitariaService: FichaSanitariaService,
     ) {}
 
     private async validarPelagem(pelagemId: string): Promise<void> {
@@ -137,6 +139,7 @@ export class ResumoService {
             ...this.montarFiliacao(resumo),
         });
         const savedEquideo = await this.equideoRepository.save(equideo);
+        await this.fichaSanitariaService.criarParaEquideo(resumo.id);
 
         if (resumo.fotos && resumo.fotos.length > 0) {
             await this.addFotos(resumo.id, resumo.fotos);

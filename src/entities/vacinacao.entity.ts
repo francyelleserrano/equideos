@@ -11,7 +11,7 @@ export class Vacinacao {
     @Column({ type: "varchar", length: 36, name: "ficha_sanitaria_id" })
     fichaSanitariaId!: string;
 
-    @ManyToOne(() => FichaSanitaria)
+    @ManyToOne(() => FichaSanitaria, (ficha) => ficha.vacinacoes, { onDelete: "CASCADE" })
     @JoinColumn({ name: "ficha_sanitaria_id" })
     fichaSanitaria!: FichaSanitaria;
 

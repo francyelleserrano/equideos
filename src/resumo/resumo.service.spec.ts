@@ -5,6 +5,7 @@ import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
 import { StorageService } from '../common/storage/storage.service';
+import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
 import { ResumoDto, ResumoSexoEnum } from './resumo.dto';
 
 describe('ResumoService', () => {
@@ -29,6 +30,10 @@ describe('ResumoService', () => {
 
   const mockPelagemRepository = {
     findOneBy: jest.fn(),
+  };
+
+  const mockFichaSanitariaService = {
+    criarParaEquideo: jest.fn(),
   };
 
   const mockStorageService = {
@@ -66,6 +71,10 @@ describe('ResumoService', () => {
           provide: StorageService,
           useValue: mockStorageService,
         },
+        {
+          provide: FichaSanitariaService,
+          useValue: mockFichaSanitariaService,
+        },
       ],
     }).compile();
 
@@ -94,6 +103,23 @@ describe('ResumoService', () => {
     expect(mockEquideoRepository.save).toHaveBeenCalledWith(
       expect.objectContaining({ dataNascimento: '2020-03-15' }),
     );
+  });
+
+  it('should create the ficha sanitária together with the resumo', async () => {
+    mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: resumo.pelagemId, nome: 'Tordilho' });
+    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
+
+    const novo = { ...resumo };
+    await service.create(novo);
+
+    expect(mockFichaSanitariaService.criarParaEquideo).toHaveBeenCalledWith(novo.id);
+  });
+
+  it('should not create the ficha sanitária when the resumo is invalid', async () => {
+    mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
+
+    await expect(service.create({ ...resumo })).rejects.toThrow();
+    expect(mockFichaSanitariaService.criarParaEquideo).not.toHaveBeenCalled();
   });
 
   it('should reject a dataNascimento in the future', async () => {

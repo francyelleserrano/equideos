@@ -8,15 +8,14 @@ import { Pelagem } from '../entities/pelagem.entity';
 import { Foto } from '../entities/foto.entity';
 import { StorageModule } from '../common/storage/storage.module';
 import { Reproducao } from '../entities/reproducao.entity';
-import { FichaSanitaria } from '../entities/ficha-sanitaria.entity';
-import { Atendimento } from '../entities/atendimento.entity';
-import { Vacinacao } from '../entities/vacinacao.entity';
+import { FichaSanitariaModule } from '../ficha-sanitaria/ficha-sanitaria.module';
 @Module({
     controllers: [ResumoController],
     providers: [ResumoService],
     imports: [
-        TypeOrmModule.forFeature([Equideo, Foto, Local, Pelagem, Reproducao, FichaSanitaria, Atendimento, Vacinacao]),
-        StorageModule
+        TypeOrmModule.forFeature([Equideo, Foto, Local, Pelagem, Reproducao]),
+        StorageModule,
+        FichaSanitariaModule,
     ]
 })
 export class ResumoModule {}

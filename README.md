@@ -192,6 +192,79 @@ curl -X POST http://localhost:3000/pelagem \
 { "id": "3f2b8c1e-...", "nome": "Tordilho" }
 ```
 
+### Ficha sanitária
+
+Cada equídeo tem uma ficha sanitária, criada automaticamente quando o resumo dele é cadastrado. As rotas usam o **id do equídeo**, o mesmo do resumo. Quando o resumo é removido, a ficha sanitária, os atendimentos e as vacinações do animal são apagados junto.
+
+| Método | Rota                                                   | Descrição                                                     |
+| ------ | ------------------------------------------------------ | ------------------------------------------------------------- |
+| GET    | `/ficha-sanitaria/:equideoId`                          | Ficha do animal, com atendimentos e vacinações (mais recentes primeiro) |
+| PUT    | `/ficha-sanitaria/:equideoId`                          | Atualiza as observações gerais (`{ "observacoesGerais": "..." }`) |
+| POST   | `/ficha-sanitaria/:equideoId/atendimentos`             | Registra um atendimento                                       |
+| PUT    | `/ficha-sanitaria/:equideoId/atendimentos/:atendimentoId` | Atualiza um atendimento (corpo completo)                   |
+| DELETE | `/ficha-sanitaria/:equideoId/atendimentos/:atendimentoId` | Remove um atendimento                                      |
+| POST   | `/ficha-sanitaria/:equideoId/vacinacoes`               | Registra uma vacinação                                        |
+| PUT    | `/ficha-sanitaria/:equideoId/vacinacoes/:vacinacaoId`  | Atualiza uma vacinação (corpo completo)                       |
+| DELETE | `/ficha-sanitaria/:equideoId/vacinacoes/:vacinacaoId`  | Remove uma vacinação                                          |
+| GET    | `/ficha-sanitaria/vacinacoes/pendentes?dias=30`        | Próximas doses de todo o plantel nos próximos `dias` (padrão 30), incluindo as atrasadas |
+
+#### Atendimento
+
+```json
+{
+  "dataAtendimento": "2026-10-20",
+  "veterinario": "Dra. Ana",
+  "motivo": "Claudicação no membro anterior esquerdo",
+  "diagnostico": "Abscesso de casco",
+  "observacoes": "Retorno em 7 dias"
+}
+```
+
+| Campo             | Regras                                              |
+| ----------------- | --------------------------------------------------- |
+| `dataAtendimento` | Data `AAAA-MM-DD`; não pode ser no futuro           |
+| `veterinario`     | Texto, 3 a 256 caracteres                           |
+| `motivo`          | Texto obrigatório                                   |
+| `diagnostico`     | _(opcional)_ texto                                  |
+| `observacoes`     | _(opcional)_ texto                                  |
+
+#### Vacinação
+
+```json
+{
+  "nomeVacina": "V8",
+  "dataAplicacao": "2026-10-01",
+  "dose": "Reforço anual",
+  "lote": "A1234",
+  "proximaDose": "2027-10-01"
+}
+```
+
+| Campo           | Regras                                                    |
+| --------------- | --------------------------------------------------------- |
+| `nomeVacina`    | Texto obrigatório, até 256 caracteres                     |
+| `dataAplicacao` | Data `AAAA-MM-DD`; não pode ser no futuro                 |
+| `dose`          | _(opcional)_ texto, até 100 caracteres                    |
+| `lote`          | _(opcional)_ texto, até 100 caracteres                    |
+| `proximaDose`   | _(opcional)_ data `AAAA-MM-DD`, depois da `dataAplicacao` |
+
+#### Vacinas pendentes
+
+`GET /ficha-sanitaria/vacinacoes/pendentes` considera só a aplicação **mais recente** de cada vacina em cada animal. Assim, uma dose antiga que já foi reforçada não aparece. Cada item traz `atrasada: true` quando a próxima dose já passou, e a lista vem ordenada pela data da próxima dose:
+
+```json
+[
+  {
+    "id": "7337d696-...",
+    "nomeVacina": "V8",
+    "dataAplicacao": "2025-11-12",
+    "proximaDose": "2026-11-12",
+    "atrasada": false,
+    "equideo": { "id": "b9cd29b8-...", "nome": "Trovão" }
+  }
+]
+```
+
 ## Estrutura do projeto
 
 ```
@@ -203,6 +276,7 @@ src/
 ├── resumo/                 # Resumo dos equídeos (rotas /resumo)
 ├── entities/               # Entidades compartilhadas: Equideo, Foto, Pelagem, Local, FichaSanitaria, Atendimento, Vacinacao, Reproducao
 ├── pelagem/                # Cadastro e listagem de pelagens
+├── ficha-sanitaria/        # Ficha sanitária: atendimentos, vacinações e vacinas pendentes
 ├── common/storage/         # Gerenciamento dos arquivos enviados
 └── __mocks__/              # Mocks usados nos testes
 uploads/                    # Fotos enviadas

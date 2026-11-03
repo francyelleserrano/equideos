@@ -5,6 +5,7 @@ import { ResumoModule } from './resumo/resumo.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PelagemModule } from './pelagem/pelagem.module';
+import { FichaSanitariaModule } from './ficha-sanitaria/ficha-sanitaria.module';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -22,7 +23,7 @@ import { AuthGuard } from './auth/auth.guard';
       synchronize: true,
     }),
 
-    ResumoModule, UsersModule, AuthModule, PelagemModule],
+    ResumoModule, UsersModule, AuthModule, PelagemModule, FichaSanitariaModule],
   controllers: [AppController],
   providers: [
     AppService,
