@@ -1,4 +1,5 @@
 import { Column, Entity, PrimaryColumn } from "typeorm";
+import { Perfil } from "../perfil.enum";
 
 @Entity("usuário")
 export class Usuario {
@@ -14,4 +15,7 @@ export class Usuario {
 
     @Column({ type: "varchar", length: 255 })
     senha!: string;
+
+    @Column({ type: "varchar", length: 16, default: Perfil.USUARIO })
+    perfil!: Perfil;
 }

@@ -1,9 +1,13 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { Perfil } from '../users/perfil.enum';
+
+// Métodos que só consultam dados; os demais exigem perfil admin
+const METODOS_LEITURA = ['GET', 'HEAD'];
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -36,8 +40,9 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
+    let payload: { sub: string; nome: string; perfil?: Perfil };
     try {
-      const payload = await this.jwtService.verifyAsync(
+      payload = await this.jwtService.verifyAsync(
         token, {
           secret: this.jwtSecret
         }
@@ -47,6 +52,12 @@ export class AuthGuard implements CanActivate {
       console.error('AuthGuard JWT Verification Error:', error);
       throw new UnauthorizedException();
     }
+
+    // Tokens sem perfil (emitidos antes dos perfis existirem) valem como "usuario"
+    if (payload.perfil !== Perfil.ADMIN && !METODOS_LEITURA.includes(request.method)) {
+      throw new ForbiddenException('Apenas administradores podem alterar dados');
+    }
+
     return true;
   }
 

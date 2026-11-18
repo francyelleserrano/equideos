@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ResumoController } from './resumo.controller';
 import { ResumoService } from './resumo.service';
 import { StorageService } from '../common/storage/storage.service';
+import { Reflector } from '@nestjs/core';
+import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 
 describe('ResumoController', () => {
   let controller: ResumoController;
@@ -41,5 +43,14 @@ describe('ResumoController', () => {
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('should require a token on every route', () => {
+    const reflector = new Reflector();
+    const metodos = Object.getOwnPropertyNames(ResumoController.prototype).filter((m) => m !== 'constructor');
+
+    for (const metodo of metodos) {
+      expect(reflector.get(IS_PUBLIC_KEY, ResumoController.prototype[metodo])).toBeUndefined();
+    }
   });
 });

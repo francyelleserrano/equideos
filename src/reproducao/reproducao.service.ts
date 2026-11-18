@@ -146,7 +146,7 @@ export class ReproducaoService {
         await this.validarEgua(equideoId);
         this.validarDatas(dto);
 
-        // Quando o reprodutor tem resumo cadastrado, o nome vem pela relação
+        // Quando o reprodutor tem resumo cadastrado, o nome não é gravado: ele é lido da relação nas respostas
         let nomeReprodutor = dto.nomeReprodutor ?? null;
         if (dto.reprodutorId) {
             await this.validarReprodutor(dto.reprodutorId, equideoId);
@@ -189,14 +189,34 @@ export class ReproducaoService {
         return reproducao;
     }
 
+    // Com o cavalo cadastrado, o nome exibido é sempre o atual do resumo dele
+    private comNomeReprodutor(reproducao: Reproducao): Reproducao {
+        if (reproducao.reprodutor) {
+            reproducao.nomeReprodutor = reproducao.reprodutor.nome;
+        }
+
+        return reproducao;
+    }
+
+    private async findCompleta(reproducaoId: string): Promise<Reproducao> {
+        const reproducao = await this.reproducaoRepository.findOneOrFail({
+            where: { id: reproducaoId },
+            relations: { reprodutor: true },
+        });
+
+        return this.comNomeReprodutor(reproducao);
+    }
+
     async findByEquideo(equideoId: string): Promise<Reproducao[]> {
         await this.findEquideo(equideoId);
 
-        return await this.reproducaoRepository.find({
+        const reproducoes = await this.reproducaoRepository.find({
             where: { equideoId },
             relations: { reprodutor: true },
             order: { dataCobertura: 'DESC' },
         });
+
+        return reproducoes.map((r) => this.comNomeReprodutor(r));
     }
 
     async findEmAndamento(): Promise<Reproducao[]> {
@@ -206,7 +226,7 @@ export class ReproducaoService {
         });
 
         // Partos mais próximos primeiro; as reproduções sem previsão ficam no fim
-        return reproducoes.sort((a, b) => {
+        return reproducoes.map((r) => this.comNomeReprodutor(r)).sort((a, b) => {
             if (!a.dataPrevistaParto) {
                 return 1;
             }
@@ -225,17 +245,19 @@ export class ReproducaoService {
             ...dados,
         });
 
-        return await this.reproducaoRepository.save(reproducao);
+        await this.reproducaoRepository.save(reproducao);
+        return await this.findCompleta(reproducao.id);
     }
 
     async update(equideoId: string, reproducaoId: string, dto: ReproducaoDto): Promise<Reproducao> {
         await this.findReproducao(equideoId, reproducaoId);
         const dados = await this.montarReproducao(equideoId, dto, reproducaoId);
 
-        return await this.reproducaoRepository.save({
+        await this.reproducaoRepository.save({
             id: reproducaoId,
             ...dados,
         });
+        return await this.findCompleta(reproducaoId);
     }
 
     async remove(equideoId: string, reproducaoId: string): Promise<void> {

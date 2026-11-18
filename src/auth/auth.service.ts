@@ -23,7 +23,7 @@ export class AuthService {
             throw new UnauthorizedException();
         }
 
-        const payload = { sub: foundUser.id, nome: foundUser.nome };
+        const payload = { sub: foundUser.id, nome: foundUser.nome, perfil: foundUser.perfil };
 
         const token = this.jwtService.sign(payload);
 

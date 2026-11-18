@@ -39,6 +39,8 @@ cp .env.example .env
 | `JWT_SECRET`          | Chave usada para assinar os tokens JWT          | `uma-chave-forte` |
 | `JWT_EXPIRATION_TIME` | Tempo de validade do token, em segundos         | `3600`         |
 | `PORT` _(opcional)_   | Porta do servidor (padrão: `3000`)              | `3000`         |
+| `ADMIN_NOME` _(opcional)_  | Nome do primeiro admin, criado ao iniciar se ainda não houver nenhum | `admin` |
+| `ADMIN_SENHA` _(opcional)_ | Senha desse primeiro admin                 | `troque-esta-senha` |
 
 > A aplicação não inicia se `JWT_SECRET` ou `JWT_EXPIRATION_TIME` estiverem ausentes.
 
@@ -62,22 +64,27 @@ A API fica disponível em `http://localhost:3000`.
 
 ## Autenticação
 
-Todas as rotas exigem um token JWT, exceto o cadastro de usuário e o login.
+Todas as rotas exigem um token JWT, exceto o login (`POST /auth/login`) e as fotos enviadas (`GET /uploads/<arquivo>`). Sem token, ou com o token vencido, a resposta é `401 Unauthorized`.
 
-1. Crie um usuário:
+### Perfis
 
-   ```bash
-   curl -X POST http://localhost:3000/users \
-     -H "Content-Type: application/json" \
-     -d '{"nome": "maria", "senha": "1234"}'
-   ```
+| Perfil    | Pode fazer                                                        |
+| --------- | ----------------------------------------------------------------- |
+| `admin`   | Tudo: consultar, cadastrar, alterar e remover, inclusive usuários |
+| `usuario` | Apenas consultar (requisições `GET`)                               |
 
-2. Faça login para obter o token:
+Um `usuario` que tenta criar, alterar ou remover dados recebe `403 Forbidden`.
+
+O primeiro admin é criado ao iniciar a aplicação, a partir de `ADMIN_NOME` e `ADMIN_SENHA` no `.env`, quando o banco ainda não tem nenhum admin. Depois disso, novos usuários são cadastrados por um admin.
+
+Para obter o token:
+
+1. Faça login (com o admin do `.env` ou com um usuário já cadastrado):
 
    ```bash
    curl -X POST http://localhost:3000/auth/login \
      -H "Content-Type: application/json" \
-     -d '{"nome": "maria", "senha": "1234"}'
+     -d '{"nome": "admin", "senha": "troque-esta-senha"}'
    ```
 
    Resposta:
@@ -86,20 +93,29 @@ Todas as rotas exigem um token JWT, exceto o cadastro de usuário e o login.
    { "token": "eyJhbGciOi...", "expiresIn": 3600 }
    ```
 
-3. Envie o token no cabeçalho das demais requisições:
+2. Envie o token no cabeçalho das demais requisições:
 
    ```
    Authorization: Bearer <token>
+   ```
+
+3. Como admin, cadastre outros usuários. O `perfil` é opcional; sem ele, o usuário é criado como `usuario`:
+
+   ```bash
+   curl -X POST http://localhost:3000/users \
+     -H "Authorization: Bearer <token>" \
+     -H "Content-Type: application/json" \
+     -d '{"nome": "maria", "senha": "1234", "perfil": "usuario"}'
    ```
 
 ## Endpoints
 
 ### Usuários e autenticação
 
-| Método | Rota          | Público | Descrição                                   |
-| ------ | ------------- | :-----: | ------------------------------------------- |
-| POST   | `/users`      |   ✅    | Cadastra um usuário (`nome`, `senha`)       |
-| POST   | `/auth/login` |   ✅    | Autentica e retorna o token JWT             |
+| Método | Rota          | Acesso  | Descrição                                              |
+| ------ | ------------- | ------- | ------------------------------------------------------ |
+| POST   | `/users`      | admin   | Cadastra um usuário (`nome`, `senha`, `perfil` opcional) |
+| POST   | `/auth/login` | público | Autentica e retorna o token JWT                        |
 
 ### Resumo dos equídeos
 

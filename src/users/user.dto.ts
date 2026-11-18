@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, IsUUID, MaxLength, Min, MinLength } from "class-validator";
+import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { Perfil } from "./perfil.enum";
 
 export class UserDto {
 
@@ -14,4 +15,8 @@ export class UserDto {
     @IsString()
     @MinLength(4, { message: 'A senha deve conter no mínimo 4 caracteres' })
     senha: string;
+
+    @IsOptional()
+    @IsEnum(Perfil, { message: 'O perfil deve ser "admin" ou "usuario"' })
+    perfil?: Perfil;
 }
