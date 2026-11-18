@@ -64,7 +64,7 @@ A API fica disponível em `http://localhost:3000`.
 
 ## Autenticação
 
-Todas as rotas exigem um token JWT, exceto o login (`POST /auth/login`) e as fotos enviadas (`GET /uploads/<arquivo>`). Sem token, ou com o token vencido, a resposta é `401 Unauthorized`.
+Todas as rotas exigem um token JWT, exceto o login (`POST /auth/login`) e a **visualização** dos arquivos de foto (`GET /uploads/<arquivo>`). Enviar, associar ou remover fotos exige token de admin, como qualquer outra alteração. Sem token, ou com o token vencido, a resposta é `401 Unauthorized`.
 
 ### Perfis
 
@@ -119,16 +119,19 @@ Para obter o token:
 
 ### Resumo dos equídeos
 
-| Método | Rota                         | Descrição                                               |
-| ------ | ---------------------------- | ------------------------------------------------------- |
-| POST   | `/resumo`                     | Cria um resumo                                           |
-| GET    | `/resumo`                     | Lista os resumos (com filtros opcionais, ver abaixo)   |
-| GET    | `/resumo/:id`                 | Busca um resumo pelo id                                  |
-| PUT    | `/resumo`                     | Atualiza um resumo (o `id` vai no corpo)                 |
-| DELETE | `/resumo/:id`                 | Remove o resumo e os arquivos de foto associados        |
-| POST   | `/resumo/:id/fotos`           | Envia até 10 imagens (`multipart/form-data`, campo `files`) |
-| POST   | `/resumo/:id/fotos/urls`      | Associa fotos por URL (`{ "fotos": ["https://..."] }`)  |
-| DELETE | `/resumo/:id/fotos/:fotoId`   | Remove uma foto do resumo                                |
+| Método | Rota                          | Acesso | Descrição                                               |
+| ------ | ----------------------------- | ------ | ------------------------------------------------------- |
+| POST   | `/resumo`                     | admin  | Cria um resumo                                           |
+| GET    | `/resumo`                     | todos  | Lista os resumos (com filtros opcionais, ver abaixo)   |
+| GET    | `/resumo/racas`               | todos  | Sugere raças já cadastradas (autocomplete, ver abaixo)  |
+| GET    | `/resumo/:id`                 | todos  | Busca um resumo pelo id                                  |
+| PUT    | `/resumo`                     | admin  | Atualiza um resumo (o `id` vai no corpo)                 |
+| DELETE | `/resumo/:id`                 | admin  | Remove o resumo e os arquivos de foto associados        |
+| POST   | `/resumo/:id/fotos`           | admin  | Envia até 10 imagens (`multipart/form-data`, campo `files`) |
+| POST   | `/resumo/:id/fotos/urls`      | admin  | Associa fotos por URL (`{ "fotos": ["https://..."] }`)  |
+| DELETE | `/resumo/:id/fotos/:fotoId`   | admin  | Remove uma foto do resumo                                |
+
+"Todos" significa qualquer usuário logado (`admin` ou `usuario`).
 
 #### Corpo de um resumo
 
@@ -186,14 +189,33 @@ curl -X POST http://localhost:3000/resumo/<id>/fotos \
   -F "files=@cavalo2.png"
 ```
 
-São aceitos os formatos jpg, jpeg, png, gif e webp. Os arquivos são salvos na pasta `uploads/` e servidos em `http://localhost:3000/uploads/<arquivo>`.
+São aceitos os formatos jpg, jpeg, png, gif e webp. Os arquivos são salvos na pasta `uploads/` e servidos em `http://localhost:3000/uploads/<arquivo>`. Enviar e remover fotos é restrito ao admin; já os arquivos em `/uploads` podem ser abertos sem token, para que funcionem direto numa tag `<img>`.
+
+#### Autocomplete de raças
+
+A raça é um texto livre no resumo. `GET /resumo/racas` devolve as raças já usadas no plantel, sem repetição, para o campo sugerir valores enquanto a pessoa digita.
+
+| Parâmetro | Descrição                                                    |
+| --------- | ------------------------------------------------------------ |
+| `q`       | Trecho digitado. Ignora maiúsculas e acentos                  |
+| `limite`  | Máximo de sugestões, de 1 a 50 (padrão: 10)                   |
+
+As raças que começam com o trecho vêm primeiro, depois as que apenas o contêm, cada grupo em ordem alfabética.
+
+```bash
+curl "http://localhost:3000/resumo/racas?q=man" -H "Authorization: Bearer <token>"
+```
+
+```json
+["Mangalarga Marchador", "Mangalarga Paulista"]
+```
 
 ### Pelagens
 
-| Método | Rota       | Descrição                                     |
-| ------ | ---------- | --------------------------------------------- |
-| POST   | `/pelagem` | Cadastra uma pelagem (`nome`, 3 a 256 caracteres) |
-| GET    | `/pelagem` | Lista as pelagens cadastradas, em ordem alfabética |
+| Método | Rota       | Acesso | Descrição                                     |
+| ------ | ---------- | ------ | --------------------------------------------- |
+| POST   | `/pelagem` | admin  | Cadastra uma pelagem (`nome`, 3 a 256 caracteres) |
+| GET    | `/pelagem` | todos  | Lista as pelagens cadastradas, em ordem alfabética; com `q`, funciona como autocomplete |
 
 Cadastre as pelagens antes de criar os resumos e use o `id` retornado no campo `pelagemId`. Nomes repetidos são recusados (`409 Conflict`), mesmo com maiúsculas e minúsculas diferentes.
 
@@ -206,6 +228,16 @@ curl -X POST http://localhost:3000/pelagem \
 
 ```json
 { "id": "3f2b8c1e-...", "nome": "Tordilho" }
+```
+
+Para autocomplete, envie `q` (e, se quiser, `limite`, de 1 a 50, padrão 10). A busca ignora maiúsculas e acentos, e as pelagens que começam com o trecho vêm primeiro. Sem `q`, a lista completa é devolvida como antes. A resposta traz o `id`, que vai no `pelagemId` do resumo.
+
+```bash
+curl "http://localhost:3000/pelagem?q=alazao" -H "Authorization: Bearer <token>"
+```
+
+```json
+[{ "id": "9a1c...", "nome": "Alazão" }]
 ```
 
 ### Ficha sanitária

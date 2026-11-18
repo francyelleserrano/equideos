@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { PelagemService } from './pelagem.service';
 import { PelagemDto } from './pelagem.dto';
 import { Pelagem } from '../entities/pelagem.entity';
+import { AutocompleteParameters } from '../common/autocomplete/autocomplete.dto';
 
 @Controller('pelagem')
 export class PelagemController {
@@ -14,7 +15,7 @@ export class PelagemController {
     }
 
     @Get()
-    async findAll(): Promise<Pelagem[]> {
-        return await this.pelagemService.findAll();
+    async findAll(@Query() params: AutocompleteParameters): Promise<Pelagem[]> {
+        return await this.pelagemService.findAll(params);
     }
 }

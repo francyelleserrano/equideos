@@ -8,6 +8,7 @@ import { ResumoService } from './resumo.service';
 import { Equideo } from '../entities/equideo.entity';
 import { StorageService, UploadedFile } from '../common/storage/storage.service';
 import * as fs from 'fs';
+import { AutocompleteParameters } from '../common/autocomplete/autocomplete.dto';
 
 @Controller('resumo')
 export class ResumoController {
@@ -20,6 +21,11 @@ export class ResumoController {
     @Post()
     async create(@Body() resumo: ResumoDto): Promise<Equideo> {
         return await this.resumoService.create(resumo);
+    }
+
+    @Get('/racas')
+    async findRacas(@Query() params: AutocompleteParameters): Promise<string[]> {
+        return await this.resumoService.findRacas(params);
     }
 
     @Get('/:id')

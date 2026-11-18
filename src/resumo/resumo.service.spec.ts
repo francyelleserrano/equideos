@@ -241,4 +241,25 @@ describe('ResumoService', () => {
       );
     });
   });
+
+  describe('findRacas', () => {
+    beforeEach(() => {
+      mockEquideoRepository.find.mockResolvedValueOnce([
+        { raca: 'Mangalarga Marchador' },
+        { raca: 'crioulo' },
+        { raca: 'Crioulo ' },
+        { raca: 'Árabe' },
+        { raca: 'arabe' },
+      ]);
+    });
+
+    it('should list distinct raças ignoring case and accents', async () => {
+      await expect(service.findRacas()).resolves.toEqual(['Árabe', 'crioulo', 'Mangalarga Marchador']);
+      expect(mockEquideoRepository.find).toHaveBeenCalledWith({ select: { raca: true } });
+    });
+
+    it('should filter raças by the typed term', async () => {
+      await expect(service.findRacas({ q: 'cri' })).resolves.toEqual(['crioulo']);
+    });
+  });
 });

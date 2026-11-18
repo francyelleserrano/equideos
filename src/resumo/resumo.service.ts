@@ -9,6 +9,8 @@ import { Pelagem } from '../entities/pelagem.entity';
 import { Reproducao } from '../entities/reproducao.entity';
 import { StorageService } from '../common/storage/storage.service';
 import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
+import { AutocompleteParameters } from '../common/autocomplete/autocomplete.dto';
+import { normalizar, sugerir } from '../common/autocomplete/autocomplete';
 
 @Injectable()
 export class ResumoService {
@@ -174,6 +176,21 @@ export class ResumoService {
 
             return match;
         });
+    }
+
+    // Raças já usadas no plantel, sem repetição (ignorando maiúsculas e acentos), para autocomplete
+    async findRacas(params: AutocompleteParameters = {}): Promise<string[]> {
+        const equideos = await this.equideoRepository.find({ select: { raca: true } });
+
+        const racas = new Map<string, string>();
+        for (const { raca } of equideos) {
+            const chave = normalizar(raca ?? '');
+            if (chave && !racas.has(chave)) {
+                racas.set(chave, raca.trim());
+            }
+        }
+
+        return sugerir([...racas.values()], (r) => r, params.q, params.limite);
     }
 
     async update(resumo: ResumoDto): Promise<Equideo> {

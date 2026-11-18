@@ -4,6 +4,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Pelagem } from '../entities/pelagem.entity';
 import { PelagemDto } from './pelagem.dto';
+import { AutocompleteParameters } from '../common/autocomplete/autocomplete.dto';
+import { sugerir } from '../common/autocomplete/autocomplete';
 
 @Injectable()
 export class PelagemService {
@@ -28,9 +30,16 @@ export class PelagemService {
         return await this.pelagemRepository.save(pelagem);
     }
 
-    async findAll(): Promise<Pelagem[]> {
-        return await this.pelagemRepository.find({
+    // Sem "q" devolve todas as pelagens; com "q" funciona como autocomplete
+    async findAll(params: AutocompleteParameters = {}): Promise<Pelagem[]> {
+        const pelagens = await this.pelagemRepository.find({
             order: { nome: 'ASC' },
         });
+
+        if (!params.q) {
+            return pelagens;
+        }
+
+        return sugerir(pelagens, (p) => p.nome, params.q, params.limite);
     }
 }

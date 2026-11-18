@@ -55,4 +55,36 @@ describe('PelagemService', () => {
     await expect(service.findAll()).resolves.toEqual(pelagens);
     expect(mockPelagemRepository.find).toHaveBeenCalledWith({ order: { nome: 'ASC' } });
   });
+
+  describe('autocomplete', () => {
+    const pelagens = [
+      { id: '1', nome: 'Alazão' },
+      { id: '2', nome: 'Baio' },
+      { id: '3', nome: 'Castanho' },
+      { id: '4', nome: 'Tordilho' },
+      { id: '5', nome: 'Zaino' },
+    ];
+
+    beforeEach(() => {
+      mockPelagemRepository.find.mockResolvedValueOnce(pelagens);
+    });
+
+    it('should match ignoring case and accents', async () => {
+      await expect(service.findAll({ q: 'ALAZAO' })).resolves.toEqual([{ id: '1', nome: 'Alazão' }]);
+    });
+
+    it('should put the pelagens that start with the term first', async () => {
+      const result = await service.findAll({ q: 'a' });
+
+      expect(result.map((p) => p.nome)).toEqual(['Alazão', 'Baio', 'Castanho', 'Zaino']);
+    });
+
+    it('should respect the limite', async () => {
+      await expect(service.findAll({ q: 'o', limite: 2 })).resolves.toHaveLength(2);
+    });
+
+    it('should return every pelagem when there is no term', async () => {
+      await expect(service.findAll({})).resolves.toEqual(pelagens);
+    });
+  });
 });
