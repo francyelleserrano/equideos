@@ -13,9 +13,18 @@ describe('ReproducaoService', () => {
   const egua = { id: eguaId, nome: 'Estrela', sexo: 'F' };
   const garanhao = { id: garanhaoId, nome: 'Trovão', sexo: 'M' };
 
+  // Última reprodução gravada: o service a busca de novo (com o garanhão) para devolver na resposta
+  let salva: any;
+
   const mockReproducaoRepository = {
     create: jest.fn().mockImplementation((dto) => dto),
-    save: jest.fn().mockImplementation((reproducao) => Promise.resolve({ ...reproducao })),
+    save: jest.fn().mockImplementation((reproducao) => {
+      salva = { ...reproducao };
+      return Promise.resolve(salva);
+    }),
+    findOneOrFail: jest.fn().mockImplementation(() =>
+      Promise.resolve({ ...salva, reprodutor: salva.reprodutorId === garanhaoId ? { ...garanhao } : null }),
+    ),
     findOneBy: jest.fn(),
     find: jest.fn().mockResolvedValue([]),
     remove: jest.fn(),
@@ -83,7 +92,9 @@ describe('ReproducaoService', () => {
       const result = await service.create(eguaId, { ...reproducao, reprodutorId: garanhaoId, nomeReprodutor: 'Ignorado' });
 
       expect(result.reprodutorId).toBe(garanhaoId);
-      expect(result.nomeReprodutor).toBeNull();
+      // O nome não é gravado; a resposta traz o nome atual do resumo do garanhão
+      expect(mockReproducaoRepository.save.mock.calls[0][0].nomeReprodutor).toBeNull();
+      expect(result.nomeReprodutor).toBe(garanhao.nome);
     });
 
     it('should reject a male as the égua', async () => {
@@ -165,5 +176,19 @@ describe('ReproducaoService', () => {
     const result = await service.findEmAndamento();
 
     expect(result.map((r) => r.id)).toEqual(['novembro', 'dezembro', 'sem-previsao']);
+  });
+
+  describe('findByEquideo', () => {
+    it('should show the current name of a reprodutor from the plantel', async () => {
+      mockEquideoRepository.findOneBy.mockResolvedValueOnce(egua);
+      mockReproducaoRepository.find.mockResolvedValueOnce([
+        { id: 'r1', reprodutorId: garanhaoId, reprodutor: { ...garanhao, nome: 'Trovão II' }, nomeReprodutor: null },
+        { id: 'r2', reprodutorId: null, reprodutor: null, nomeReprodutor: 'Garanhão de fora' },
+      ]);
+
+      const result = await service.findByEquideo(eguaId);
+
+      expect(result.map((r) => r.nomeReprodutor)).toEqual(['Trovão II', 'Garanhão de fora']);
+    });
   });
 });
