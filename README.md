@@ -39,6 +39,7 @@ cp .env.example .env
 | `JWT_SECRET`          | Chave usada para assinar os tokens JWT          | `uma-chave-forte` |
 | `JWT_EXPIRATION_TIME` | Tempo de validade do token, em segundos         | `3600`         |
 | `PORT` _(opcional)_   | Porta do servidor (padrão: `3000`)              | `3000`         |
+| `CORS_ORIGINS` _(opcional)_ | Origens do front autorizadas a chamar a API, separadas por vírgula. Se ficar vazio, aceita qualquer porta de `localhost`/`127.0.0.1` | `http://localhost:5173,https://equideos.app` |
 | `ADMIN_NOME` _(opcional)_  | Nome do primeiro admin, criado ao iniciar se ainda não houver nenhum | `admin` |
 | `ADMIN_SENHA` _(opcional)_ | Senha desse primeiro admin                 | `troque-esta-senha` |
 
