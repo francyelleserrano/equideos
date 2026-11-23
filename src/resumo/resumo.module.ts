@@ -9,11 +9,13 @@ import { Foto } from '../entities/foto.entity';
 import { StorageModule } from '../common/storage/storage.module';
 import { Reproducao } from '../entities/reproducao.entity';
 import { FichaSanitariaModule } from '../ficha-sanitaria/ficha-sanitaria.module';
+import { Caracteristica } from '../entities/caracteristica.entity';
+
 @Module({
     controllers: [ResumoController],
     providers: [ResumoService],
     imports: [
-        TypeOrmModule.forFeature([Equideo, Foto, Local, Pelagem, Reproducao]),
+        TypeOrmModule.forFeature([Equideo, Foto, Local, Pelagem, Reproducao, Caracteristica]),
         StorageModule,
         FichaSanitariaModule,
     ]

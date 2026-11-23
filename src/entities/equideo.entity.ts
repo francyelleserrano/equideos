@@ -1,6 +1,7 @@
 import { Column, Entity, PrimaryColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
 import { Pelagem } from "./pelagem.entity";
 import { Foto } from "./foto.entity";
+import { Caracteristica } from "./caracteristica.entity";
 
 @Entity("Equídeo")
 export class Equideo {
@@ -49,4 +50,8 @@ export class Equideo {
 
     @OneToMany(() => Foto, (foto) => foto.equideo, { cascade: true })
     fotos?: Foto[];
+
+    @OneToMany(() => Caracteristica, (caracteristica) => caracteristica.equideo)
+    caracteristicas?: Caracteristica[];
+
 }
