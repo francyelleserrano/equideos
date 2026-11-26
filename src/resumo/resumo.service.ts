@@ -141,7 +141,7 @@ export class ResumoService {
     async findById(id: string): Promise<Equideo> {
         const foundResumo = await this.equideoRepository.findOne({
             where: { id },
-            relations: { fotos: true, pelagem: true, pai: true, mae: true },
+            relations: { fotos: true, pelagem: true, pai: true, mae: true, caracteristicas: true },
         });
 
         if (foundResumo) {
