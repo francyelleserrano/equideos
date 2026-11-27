@@ -142,6 +142,8 @@ export class ResumoService {
         const foundResumo = await this.equideoRepository.findOne({
             where: { id },
             relations: { fotos: true, pelagem: true, pai: true, mae: true, caracteristicas: true },
+            // Traz a pelagem mesmo que tenha sido excluída (soft delete)
+            withDeleted: true,
         });
 
         if (foundResumo) {
@@ -157,6 +159,8 @@ export class ResumoService {
     async findAll(params: FindAllParameters): Promise<Equideo[]> {
         const resumos = await this.equideoRepository.find({
             relations: { fotos: true, pelagem: true, pai: true, mae: true },
+            // Traz a pelagem mesmo que tenha sido excluída (soft delete)
+            withDeleted: true,
         });
 
         return resumos.filter(f => {
@@ -200,7 +204,10 @@ export class ResumoService {
 
         if (foundResumo) {
             this.validarDataNascimento(resumo.dataNascimento);
-            await this.validarPelagem(resumo.pelagemId);
+            //o equídeo pode manter uma pelagem que já foi excluída (soft delete)
+            if (resumo.pelagemId !== foundResumo.pelagemId) {
+                await this.validarPelagem(resumo.pelagemId);
+            }
             await this.validarFiliacao(resumo);
 
             await this.equideoRepository.save({

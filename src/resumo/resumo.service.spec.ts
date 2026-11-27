@@ -148,13 +148,33 @@ describe('ResumoService', () => {
   });
 
   it('should reject a resumo with a nonexistent pelagem on update', async () => {
-    mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id: 'existente' });
+    mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id: 'existente', pelagemId: 'outra-pelagem' });
     mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
 
     await expect(service.update({ ...resumo, id: 'existente' })).rejects.toThrow(
       `Pelagem com id ${resumo.pelagemId} não encontrada`,
     );
     expect(mockEquideoRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('should keep a soft deleted pelagem when it did not change on update', async () => {
+    mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id: 'existente' });
+    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'existente' });
+
+    await service.update({ ...resumo, id: 'existente', nome: 'Novo nome' });
+
+    expect(mockPelagemRepository.findOneBy).not.toHaveBeenCalled();
+    expect(mockEquideoRepository.save).toHaveBeenCalledWith(
+      expect.objectContaining({ pelagemId: resumo.pelagemId, nome: 'Novo nome' }),
+    );
+  });
+
+  it('should load the pelagem even when it was soft deleted', async () => {
+    mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'existente' });
+
+    await service.findById('existente');
+
+    expect(mockEquideoRepository.findOne).toHaveBeenCalledWith(expect.objectContaining({ withDeleted: true }));
   });
 
   describe('filiação', () => {

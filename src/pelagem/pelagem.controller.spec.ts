@@ -10,6 +10,8 @@ describe('PelagemController', () => {
   const mockPelagemService = {
     create: jest.fn(),
     findAll: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
   };
 
   beforeEach(async () => {

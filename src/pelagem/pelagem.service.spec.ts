@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { PelagemService } from './pelagem.service';
 import { Pelagem } from '../entities/pelagem.entity';
@@ -11,6 +11,8 @@ describe('PelagemService', () => {
     create: jest.fn().mockImplementation((dto) => dto),
     save: jest.fn().mockImplementation((pelagem) => Promise.resolve({ ...pelagem })),
     find: jest.fn().mockResolvedValue([]),
+    findOneBy: jest.fn(),
+    softDelete: jest.fn().mockResolvedValue({ affected: 1 }),
   };
 
   beforeEach(async () => {
@@ -85,6 +87,60 @@ describe('PelagemService', () => {
 
     it('should return every pelagem when there is no term', async () => {
       await expect(service.findAll({})).resolves.toEqual(pelagens);
+    });
+  });
+
+  describe('update', () => {
+    it('should rename an existing pelagem', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: '1', nome: 'Tordilio' });
+      mockPelagemRepository.find.mockResolvedValueOnce([{ id: '1', nome: 'Tordilio' }]);
+
+      const result = await service.update('1', { nome: 'Tordilho' });
+
+      expect(result).toEqual({ id: '1', nome: 'Tordilho' });
+      expect(mockPelagemRepository.save).toHaveBeenCalledWith({ id: '1', nome: 'Tordilho' });
+    });
+
+    it('should allow changing only the case of its own nome', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: '1', nome: 'tordilho' });
+      mockPelagemRepository.find.mockResolvedValueOnce([{ id: '1', nome: 'tordilho' }]);
+
+      await expect(service.update('1', { nome: 'Tordilho' })).resolves.toEqual({ id: '1', nome: 'Tordilho' });
+    });
+
+    it('should reject a nome already used by another pelagem, ignoring case', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: '1', nome: 'Tordilio' });
+      mockPelagemRepository.find.mockResolvedValueOnce([
+        { id: '1', nome: 'Tordilio' },
+        { id: '2', nome: 'Baio' },
+      ]);
+
+      await expect(service.update('1', { nome: 'baio' })).rejects.toThrow(ConflictException);
+      expect(mockPelagemRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('should return 404 when the pelagem does not exist', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
+
+      await expect(service.update('x', { nome: 'Baio' })).rejects.toThrow(NotFoundException);
+      expect(mockPelagemRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('remove', () => {
+    it('should soft delete the pelagem', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: '1', nome: 'Baio' });
+
+      await service.remove('1');
+
+      expect(mockPelagemRepository.softDelete).toHaveBeenCalledWith({ id: '1' });
+    });
+
+    it('should return 404 when the pelagem does not exist', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce(null);
+
+      await expect(service.remove('x')).rejects.toThrow(NotFoundException);
+      expect(mockPelagemRepository.softDelete).not.toHaveBeenCalled();
     });
   });
 });
