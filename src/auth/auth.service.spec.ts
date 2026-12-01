@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { hashSync } from 'bcrypt';
@@ -11,10 +11,14 @@ describe('AuthService', () => {
   let service: AuthService;
   let jwtService: JwtService;
 
-  const usuario = { id: 'u1', nome: 'maria', senha: hashSync('1234', 4), perfil: Perfil.ADMIN };
+  function usuario(trocarSenha = false) {
+    return { id: 'u1', nome: 'Maria', email: 'maria@x.com', senha: hashSync('1234', 4), perfil: Perfil.ADMIN, trocarSenha };
+  }
 
   const mockUsersService = {
-    findByUserName: jest.fn(),
+    findByEmail: jest.fn(),
+    findById: jest.fn(),
+    definirSenhaPropria: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -37,24 +41,62 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  it('should return a token with the id, nome and perfil of the user', async () => {
-    mockUsersService.findByUserName.mockResolvedValueOnce(usuario);
+  describe('signIn', () => {
+    it('should return a token with id, email, nome, perfil and trocarSenha', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(usuario(true));
 
-    const result = await service.signIn('maria', '1234');
+      const result = await service.signIn('maria@x.com', '1234');
 
-    expect(result.expiresIn).toBe(3600);
-    expect(jwtService.verify(result.token)).toMatchObject({ sub: 'u1', nome: 'maria', perfil: Perfil.ADMIN });
+      expect(mockUsersService.findByEmail).toHaveBeenCalledWith('maria@x.com');
+      expect(result).toMatchObject({ expiresIn: 3600, trocarSenha: true });
+      expect(jwtService.verify(result.token)).toMatchObject({
+        sub: 'u1', email: 'maria@x.com', nome: 'Maria', perfil: Perfil.ADMIN, trocarSenha: true,
+      });
+    });
+
+    it('should reject a wrong senha', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(usuario());
+
+      await expect(service.signIn('maria@x.com', 'errada')).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should reject an unknown email', async () => {
+      mockUsersService.findByEmail.mockResolvedValueOnce(null);
+
+      await expect(service.signIn('ninguem@x.com', '1234')).rejects.toThrow(UnauthorizedException);
+    });
   });
 
-  it('should reject a wrong senha', async () => {
-    mockUsersService.findByUserName.mockResolvedValueOnce(usuario);
+  describe('trocarSenha', () => {
+    it('should save the new senha and return a token without the pending change', async () => {
+      const atual = usuario(true);
+      mockUsersService.findById.mockResolvedValueOnce(atual);
+      mockUsersService.definirSenhaPropria.mockResolvedValueOnce({ ...atual, trocarSenha: false });
 
-    await expect(service.signIn('maria', 'errada')).rejects.toThrow(UnauthorizedException);
-  });
+      const result = await service.trocarSenha('u1', '1234', 'nova-senha');
 
-  it('should reject an unknown user', async () => {
-    mockUsersService.findByUserName.mockResolvedValueOnce(null);
+      expect(mockUsersService.definirSenhaPropria).toHaveBeenCalledWith(atual, 'nova-senha');
+      expect(result.trocarSenha).toBe(false);
+      expect(jwtService.verify(result.token)).toMatchObject({ sub: 'u1', trocarSenha: false });
+    });
 
-    await expect(service.signIn('ninguem', '1234')).rejects.toThrow(UnauthorizedException);
+    it('should reject a wrong senha atual', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(usuario(true));
+
+      await expect(service.trocarSenha('u1', 'errada', 'nova-senha')).rejects.toThrow(UnauthorizedException);
+      expect(mockUsersService.definirSenhaPropria).not.toHaveBeenCalled();
+    });
+
+    it('should reject a new senha equal to the current one', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(usuario(true));
+
+      await expect(service.trocarSenha('u1', '1234', '1234')).rejects.toThrow(BadRequestException);
+    });
+
+    it('should reject a removed account', async () => {
+      mockUsersService.findById.mockResolvedValueOnce(null);
+
+      await expect(service.trocarSenha('u1', '1234', 'nova-senha')).rejects.toThrow(UnauthorizedException);
+    });
   });
 });

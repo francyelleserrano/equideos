@@ -4,10 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from './public.decorator';
+import { PERFIS_KEY } from './perfis.decorator';
+import { PERMITE_SENHA_PROVISORIA_KEY } from './senha-provisoria.decorator';
 import { Perfil } from '../users/perfil.enum';
+import { TokenPayload } from './auth.dto';
 
-// Métodos que só consultam dados; os demais exigem perfil admin
+// Métodos que só consultam dados; os demais exigem perfil admin ou super admin
 const METODOS_LEITURA = ['GET', 'HEAD'];
+const PERFIS_ESCRITA = [Perfil.ADMIN, Perfil.SUPER_ADMIN];
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -24,12 +28,7 @@ export class AuthGuard implements CanActivate {
   async canActivate(
     context: ExecutionContext,
   ): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-
-    if (isPublic) {
+    if (this.metadado<boolean>(IS_PUBLIC_KEY, context)) {
       return true;
     }
 
@@ -40,7 +39,7 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    let payload: { sub: string; nome: string; perfil?: Perfil };
+    let payload: TokenPayload;
     try {
       payload = await this.jwtService.verifyAsync(
         token, {
@@ -53,12 +52,33 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
+    if (payload.trocarSenha && !this.metadado<boolean>(PERMITE_SENHA_PROVISORIA_KEY, context)) {
+      throw new ForbiddenException('Troque a senha provisória antes de continuar');
+    }
+
     // Tokens sem perfil (emitidos antes dos perfis existirem) valem como "usuario"
-    if (payload.perfil !== Perfil.ADMIN && !METODOS_LEITURA.includes(request.method)) {
+    const perfil = payload.perfil ?? Perfil.USUARIO;
+
+    const perfisDaRota = this.metadado<Perfil[]>(PERFIS_KEY, context);
+    if (perfisDaRota) {
+      if (!perfisDaRota.includes(perfil)) {
+        throw new ForbiddenException('Seu perfil não tem acesso a esta operação');
+      }
+      return true;
+    }
+
+    if (!PERFIS_ESCRITA.includes(perfil) && !METODOS_LEITURA.includes(request.method)) {
       throw new ForbiddenException('Apenas administradores podem alterar dados');
     }
 
     return true;
+  }
+
+  private metadado<T>(chave: string, context: ExecutionContext): T | undefined {
+    return this.reflector.getAllAndOverride<T>(chave, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
   }
 
   private extractTokenFromHeader(request: Request): string | undefined {

@@ -1,9 +1,11 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
-import { Perfil } from "./perfil.enum";
+import { Transform } from "class-transformer";
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { Perfil, PERFIS_ATRIBUIVEIS } from "./perfil.enum";
 
-export class UserDto {
+const MENSAGEM_PERFIL = 'O perfil deve ser "admin" ou "usuario"';
+const MENSAGEM_SENHA = 'A senha deve conter no mínimo 4 caracteres';
 
-    id: string;
+export class CriarUsuarioDto {
 
     @IsString()
     @IsNotEmpty()
@@ -11,12 +13,38 @@ export class UserDto {
     @MinLength(3)
     nome: string;
 
+    @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
+    @IsEmail({}, { message: 'Informe um email válido' })
+    @MaxLength(256)
+    email: string;
+
+    // Senha provisória: a pessoa troca no primeiro acesso
     @IsNotEmpty()
     @IsString()
-    @MinLength(4, { message: 'A senha deve conter no mínimo 4 caracteres' })
+    @MinLength(4, { message: MENSAGEM_SENHA })
     senha: string;
 
     @IsOptional()
-    @IsEnum(Perfil, { message: 'O perfil deve ser "admin" ou "usuario"' })
+    @IsIn(PERFIS_ATRIBUIVEIS, { message: MENSAGEM_PERFIL })
     perfil?: Perfil;
+}
+
+export class AlterarPerfilDto {
+    @IsIn(PERFIS_ATRIBUIVEIS, { message: MENSAGEM_PERFIL })
+    perfil: Perfil;
+}
+
+export class RedefinirSenhaDto {
+    @IsNotEmpty()
+    @IsString()
+    @MinLength(4, { message: MENSAGEM_SENHA })
+    senha: string;
+}
+
+export class UsuarioResponseDto {
+    id: string;
+    nome: string;
+    email?: string;
+    perfil: Perfil;
+    trocarSenha: boolean;
 }

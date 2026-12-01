@@ -40,8 +40,9 @@ cp .env.example .env
 | `JWT_EXPIRATION_TIME` | Tempo de validade do token, em segundos         | `3600`         |
 | `PORT` _(opcional)_   | Porta do servidor (padrão: `3000`)              | `3000`         |
 | `CORS_ORIGINS` _(opcional)_ | Origens do front autorizadas a chamar a API, separadas por vírgula. Se ficar vazio, aceita qualquer porta de `localhost`/`127.0.0.1` | `http://localhost:5173,https://equideos.app` |
-| `ADMIN_NOME` _(opcional)_  | Nome do primeiro admin, criado ao iniciar se ainda não houver nenhum | `admin` |
-| `ADMIN_SENHA` _(opcional)_ | Senha desse primeiro admin                 | `troque-esta-senha` |
+| `SUPER_ADMIN_NOME` _(opcional)_  | Nome do super admin, criado ao iniciar se ainda não houver nenhum | `Maria Souza` |
+| `SUPER_ADMIN_EMAIL` _(opcional)_ | Email de login do super admin | `maria@exemplo.com` |
+| `SUPER_ADMIN_SENHA` _(opcional)_ | Senha provisória do super admin (deve ser trocada no primeiro acesso) | `troque-esta-senha` |
 
 > A aplicação não inicia se `JWT_SECRET` ou `JWT_EXPIRATION_TIME` estiverem ausentes.
 
@@ -69,54 +70,77 @@ Todas as rotas exigem um token JWT, exceto o login (`POST /auth/login`) e a **vi
 
 ### Perfis
 
-| Perfil    | Pode fazer                                                        |
-| --------- | ----------------------------------------------------------------- |
-| `admin`   | Tudo: consultar, cadastrar, alterar e remover, inclusive usuários |
-| `usuario` | Apenas consultar (requisições `GET`)                               |
+| Perfil        | Pode fazer                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| `super_admin` | Tudo o que o admin faz, e também gerenciar as contas (criar, listar, alterar perfil, redefinir senha e remover) |
+| `admin`       | Consultar, cadastrar, alterar e remover dados                              |
+| `usuario`     | Apenas consultar (requisições `GET`)                                       |
 
-Um `usuario` que tenta criar, alterar ou remover dados recebe `403 Forbidden`.
+Um `usuario` que tenta criar, alterar ou remover dados recebe `403 Forbidden`. Um `admin` ou `usuario` que tenta acessar `/users` também recebe `403 Forbidden`.
 
-O primeiro admin é criado ao iniciar a aplicação, a partir de `ADMIN_NOME` e `ADMIN_SENHA` no `.env`, quando o banco ainda não tem nenhum admin. Depois disso, novos usuários são cadastrados por um admin.
+Existe um único super admin. Ele é criado ao iniciar a aplicação, a partir de `SUPER_ADMIN_NOME`, `SUPER_ADMIN_EMAIL` e `SUPER_ADMIN_SENHA` no `.env`, quando o banco ainda não tem nenhum. Não é possível criar outro super admin pela API, nem alterar ou remover a conta dele.
 
-Para obter o token:
+### Senha provisória
 
-1. Faça login (com o admin do `.env` ou com um usuário já cadastrado):
+Toda conta nova (inclusive a do super admin criada pelo `.env`) começa com uma **senha provisória**. Enquanto ela não for trocada, o login retorna `"trocarSenha": true` e o token só serve para trocar a senha: qualquer outra rota responde `403 Forbidden`. O mesmo acontece depois que o super admin redefine a senha de alguém.
+
+### Passo a passo
+
+1. Faça login com email e senha:
 
    ```bash
    curl -X POST http://localhost:3000/auth/login \
      -H "Content-Type: application/json" \
-     -d '{"nome": "admin", "senha": "troque-esta-senha"}'
+     -d '{"email": "maria@exemplo.com", "senha": "troque-esta-senha"}'
    ```
 
    Resposta:
 
    ```json
-   { "token": "eyJhbGciOi...", "expiresIn": 3600 }
+   { "token": "eyJhbGciOi...", "expiresIn": 3600, "trocarSenha": true }
    ```
 
-2. Envie o token no cabeçalho das demais requisições:
+2. Se `trocarSenha` vier `true`, troque a senha. A nova senha precisa ter no mínimo 8 caracteres e ser diferente da atual. A resposta traz um **token novo**, que deve substituir o anterior:
+
+   ```bash
+   curl -X PATCH http://localhost:3000/auth/senha \
+     -H "Authorization: Bearer <token>" \
+     -H "Content-Type: application/json" \
+     -d '{"senhaAtual": "troque-esta-senha", "novaSenha": "uma-senha-forte"}'
+   ```
+
+3. Envie o token no cabeçalho das demais requisições:
 
    ```
    Authorization: Bearer <token>
    ```
 
-3. Como admin, cadastre outros usuários. O `perfil` é opcional; sem ele, o usuário é criado como `usuario`:
+4. Como super admin, cadastre as pessoas do setor. O `perfil` é opcional (`admin` ou `usuario`; sem ele, a conta é criada como `usuario`). A `senha` informada é provisória:
 
    ```bash
    curl -X POST http://localhost:3000/users \
      -H "Authorization: Bearer <token>" \
      -H "Content-Type: application/json" \
-     -d '{"nome": "maria", "senha": "1234", "perfil": "usuario"}'
+     -d '{"nome": "João Silva", "email": "joao@exemplo.com", "senha": "1234", "perfil": "usuario"}'
    ```
+
+> O email é usado no login e não pode se repetir (maiúsculas e espaços nas pontas são ignorados). O nome serve para identificar a pessoa na lista de contas.
+>
+> Remover uma conta ou mudar o perfil passa a valer quando o token atual da pessoa vencer (`JWT_EXPIRATION_TIME`).
 
 ## Endpoints
 
 ### Usuários e autenticação
 
-| Método | Rota          | Acesso  | Descrição                                              |
-| ------ | ------------- | ------- | ------------------------------------------------------ |
-| POST   | `/users`      | admin   | Cadastra um usuário (`nome`, `senha`, `perfil` opcional) |
-| POST   | `/auth/login` | público | Autentica e retorna o token JWT                        |
+| Método | Rota                  | Acesso      | Descrição                                              |
+| ------ | --------------------- | ----------- | ------------------------------------------------------ |
+| POST   | `/auth/login`         | público     | Autentica com `email` e `senha` e retorna o token JWT |
+| PATCH  | `/auth/senha`         | todos       | Troca a própria senha (`senhaAtual`, `novaSenha`) e retorna um token novo |
+| POST   | `/users`              | super admin | Cadastra uma conta (`nome`, `email`, `senha` provisória, `perfil` opcional) |
+| GET    | `/users`              | super admin | Lista as contas em ordem de nome (sem as senhas)        |
+| PATCH  | `/users/:id/perfil`   | super admin | Altera o perfil (`{ "perfil": "admin" }` ou `"usuario"`) |
+| PATCH  | `/users/:id/senha`    | super admin | Define uma nova senha provisória (`{ "senha": "..." }`) |
+| DELETE | `/users/:id`          | super admin | Remove a conta                                          |
 
 ### Resumo dos equídeos
 
@@ -132,7 +156,7 @@ Para obter o token:
 | POST   | `/resumo/:id/fotos/urls`      | admin  | Associa fotos por URL (`{ "fotos": ["https://..."] }`)  |
 | DELETE | `/resumo/:id/fotos/:fotoId`   | admin  | Remove uma foto do resumo                                |
 
-"Todos" significa qualquer usuário logado (`admin` ou `usuario`).
+"Todos" significa qualquer usuário logado (`super_admin`, `admin` ou `usuario`). Onde está "admin", o `super_admin` também tem acesso.
 
 #### Corpo de um resumo
 

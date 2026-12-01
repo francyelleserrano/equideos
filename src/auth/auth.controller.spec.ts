@@ -7,6 +7,7 @@ describe('AuthController', () => {
 
   const mockAuthService = {
     signIn: jest.fn(),
+    trocarSenha: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -24,11 +25,22 @@ describe('AuthController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should pass nome and senha to the service and return the token', async () => {
-    const resposta = { token: 'abc', expiresIn: 3600 };
+  it('should pass email and senha to the service and return the token', async () => {
+    const resposta = { token: 'abc', expiresIn: 3600, trocarSenha: true };
     mockAuthService.signIn.mockResolvedValueOnce(resposta);
 
-    await expect(controller.signIn('maria', '1234')).resolves.toEqual(resposta);
-    expect(mockAuthService.signIn).toHaveBeenCalledWith('maria', '1234');
+    await expect(controller.signIn({ email: 'maria@x.com', senha: '1234' })).resolves.toEqual(resposta);
+    expect(mockAuthService.signIn).toHaveBeenCalledWith('maria@x.com', '1234');
+  });
+
+  it('should change the senha of the logged user', async () => {
+    const resposta = { token: 'novo', expiresIn: 3600, trocarSenha: false };
+    mockAuthService.trocarSenha.mockResolvedValueOnce(resposta);
+
+    const request = { user: { sub: 'u1', nome: 'maria' } };
+    await expect(
+      controller.trocarSenha(request, { senhaAtual: '1234', novaSenha: 'nova-senha' }),
+    ).resolves.toEqual(resposta);
+    expect(mockAuthService.trocarSenha).toHaveBeenCalledWith('u1', '1234', 'nova-senha');
   });
 });
