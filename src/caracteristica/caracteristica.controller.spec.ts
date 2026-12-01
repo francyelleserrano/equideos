@@ -3,7 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { CaracteristicaController } from './caracteristica.controller';
 import { CaracteristicaService } from './caracteristica.service';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
-import { VistaCaracteristica } from '../entities/caracteristica.entity';
 
 describe('CaracteristicaController', () => {
   let controller: CaracteristicaController;
@@ -39,9 +38,9 @@ describe('CaracteristicaController', () => {
     }
   });
 
-  it('should pass the vista filter to the service', async () => {
-    await controller.findByEquideo('e1', { vista: VistaCaracteristica.DIREITA });
+  it('should list the características of the equídeo', async () => {
+    await controller.findByEquideo('e1');
 
-    expect(mockCaracteristicaService.findByEquideo).toHaveBeenCalledWith('e1', VistaCaracteristica.DIREITA);
+    expect(mockCaracteristicaService.findByEquideo).toHaveBeenCalledWith('e1');
   });
 });

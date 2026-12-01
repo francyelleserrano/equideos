@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { HttpException } from '@nestjs/common';
 import { CaracteristicaService } from './caracteristica.service';
-import { Caracteristica, VistaCaracteristica } from '../entities/caracteristica.entity';
+import { Caracteristica } from '../entities/caracteristica.entity';
 import { Equideo } from '../entities/equideo.entity';
 import { CaracteristicaDto } from './caracteristica.dto';
 
@@ -26,7 +26,6 @@ describe('CaracteristicaService', () => {
 
   const caracteristica: CaracteristicaDto = {
     nome: 'Estrela',
-    vista: VistaCaracteristica.FRENTE,
     coordenadaX: 0.42,
     coordenadaY: 0.18,
     imagem: '/simbolos/estrela.svg',
@@ -59,8 +58,7 @@ describe('CaracteristicaService', () => {
       expect(result).toMatchObject({
         equideoId,
         nome: 'Estrela',
-        vista: VistaCaracteristica.FRENTE,
-        coordenadaX: 0.42,
+            coordenadaX: 0.42,
         coordenadaY: 0.18,
         imagem: '/simbolos/estrela.svg',
         alt: 'Estrela',
@@ -136,18 +134,7 @@ describe('CaracteristicaService', () => {
 
       expect(mockCaracteristicaRepository.find).toHaveBeenCalledWith({
         where: { equideoId },
-        order: { vista: 'ASC', nome: 'ASC' },
-      });
-    });
-
-    it('should filter by vista', async () => {
-      mockEquideoRepository.findOneBy.mockResolvedValueOnce(equideo);
-
-      await service.findByEquideo(equideoId, VistaCaracteristica.ESQUERDA);
-
-      expect(mockCaracteristicaRepository.find).toHaveBeenCalledWith({
-        where: { equideoId, vista: VistaCaracteristica.ESQUERDA },
-        order: { vista: 'ASC', nome: 'ASC' },
+        order: { nome: 'ASC' },
       });
     });
 

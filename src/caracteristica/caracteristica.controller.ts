@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
 import { CaracteristicaService } from './caracteristica.service';
-import { CaracteristicaDto, CaracteristicaParameters } from './caracteristica.dto';
+import { CaracteristicaDto } from './caracteristica.dto';
 import { Caracteristica } from '../entities/caracteristica.entity';
 
 @Controller('caracteristica')
@@ -9,11 +9,8 @@ export class CaracteristicaController {
     constructor(private readonly caracteristicaService: CaracteristicaService) {}
 
     @Get('/:equideoId')
-    async findByEquideo(
-        @Param('equideoId') equideoId: string,
-        @Query() params: CaracteristicaParameters
-    ): Promise<Caracteristica[]> {
-        return await this.caracteristicaService.findByEquideo(equideoId, params.vista);
+    async findByEquideo(@Param('equideoId') equideoId: string): Promise<Caracteristica[]> {
+        return await this.caracteristicaService.findByEquideo(equideoId);
     }
 
     // Chamado a cada "ok" depois de posicionar um símbolo no desenho - salvar

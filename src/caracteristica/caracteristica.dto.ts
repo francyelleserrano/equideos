@@ -1,9 +1,5 @@
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import { Transform } from "class-transformer";
-import { VistaCaracteristica } from "../entities/caracteristica.entity";
-
-const VISTAS = Object.values(VistaCaracteristica).join(', ');
-const MENSAGEM_VISTA = `A vista deve ser uma destas: ${VISTAS}`;
 
 const semEspacos = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -18,9 +14,6 @@ export class CaracteristicaDto {
     @IsNotEmpty({ message: 'Informe o nome da característica' })
     @MaxLength(256)
     nome!: string;
-
-    @IsEnum(VistaCaracteristica, { message: MENSAGEM_VISTA })
-    vista!: VistaCaracteristica;
 
     @IsNumber({}, { message: coordenada('x') })
     @Min(0, { message: coordenada('x') })
@@ -43,10 +36,4 @@ export class CaracteristicaDto {
     @Transform(semEspacos)
     @IsString()
     alt?: string;
-}
-
-export class CaracteristicaParameters {
-    @IsOptional()
-    @IsEnum(VistaCaracteristica, { message: MENSAGEM_VISTA })
-    vista?: VistaCaracteristica;
 }

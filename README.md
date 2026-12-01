@@ -381,13 +381,13 @@ Regras:
 
 ### Características
 
-As características são símbolos pré-prontos (marcas, cicatrizes, redemoinhos etc.) que a pessoa arrasta até o desenho do cavalo no resumo. O catálogo de símbolos fica no front; o back guarda cada símbolo posicionado: qual é (`nome`, `imagem`, `alt`), em qual **vista** do desenho está e onde (`coordenadaX`, `coordenadaY`).
+As características são símbolos pré-prontos (marcas, cicatrizes, redemoinhos etc.) que a pessoa arrasta até o desenho do cavalo no resumo. O catálogo de símbolos fica no front; o back guarda cada símbolo posicionado: qual é (`nome`, `imagem`, `alt`) e onde está no desenho (`coordenadaX`, `coordenadaY`).
 
 Cada "ok" salva um símbolo: `POST` ao posicionar um novo, `PUT` ao confirmar depois de movê-lo. As rotas usam o **id do equídeo** (o mesmo do resumo).
 
 | Método | Rota                                           | Acesso | Descrição                                          |
 | ------ | ---------------------------------------------- | ------ | -------------------------------------------------- |
-| GET    | `/caracteristica/:equideoId`                   | todos  | Lista as características (filtro opcional `?vista=`) |
+| GET    | `/caracteristica/:equideoId`                   | todos  | Lista as características                            |
 | POST   | `/caracteristica/:equideoId`                   | admin  | Salva um símbolo posicionado                        |
 | PUT    | `/caracteristica/:equideoId/:caracteristicaId` | admin  | Atualiza o símbolo (corpo completo), por exemplo a nova posição |
 | DELETE | `/caracteristica/:equideoId/:caracteristicaId` | admin  | Remove o símbolo do desenho                         |
@@ -395,9 +395,8 @@ Cada "ok" salva um símbolo: `POST` ao posicionar um novo, `PUT` ao confirmar de
 | Campo         | Obrigatório | Descrição                                                              |
 | ------------- | :---------: | ---------------------------------------------------------------------- |
 | `nome`        |     ✅      | Nome do símbolo, até 256 caracteres                                      |
-| `vista`       |     ✅      | `esquerda`, `direita`, `frente` ou `posterior`                           |
-| `coordenadaX` |     ✅      | Posição horizontal, de `0` (borda esquerda) a `1` (borda direita) da vista |
-| `coordenadaY` |     ✅      | Posição vertical, de `0` (topo) a `1` (base) da vista                    |
+| `coordenadaX` |     ✅      | Posição horizontal, de `0` (borda esquerda) a `1` (borda direita) do desenho |
+| `coordenadaY` |     ✅      | Posição vertical, de `0` (topo) a `1` (base) do desenho                  |
 | `imagem`      |             | Caminho ou URL da imagem do símbolo no front                             |
 | `alt`         |             | Texto alternativo da imagem. Se não vier, é usado o `nome`               |
 
@@ -417,7 +416,7 @@ simbolo.style.top = `${coordenadaY * 100}%`;
 curl -X POST http://localhost:3000/caracteristica/<equideoId> \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"nome": "Estrela", "vista": "frente", "coordenadaX": 0.42, "coordenadaY": 0.18, "imagem": "/simbolos/estrela.svg"}'
+  -d '{"nome": "Estrela", "coordenadaX": 0.42, "coordenadaY": 0.18, "imagem": "/simbolos/estrela.svg"}'
 ```
 
 ```json
@@ -425,7 +424,6 @@ curl -X POST http://localhost:3000/caracteristica/<equideoId> \
   "id": "5c9e0f2a-...",
   "equideoId": "<equideoId>",
   "nome": "Estrela",
-  "vista": "frente",
   "coordenadaX": 0.42,
   "coordenadaY": 0.18,
   "imagem": "/simbolos/estrela.svg",
@@ -434,7 +432,7 @@ curl -X POST http://localhost:3000/caracteristica/<equideoId> \
 ```
 
 - `GET /resumo/:id` já traz as características do equídeo no campo `caracteristicas`, para o desenho abrir com os símbolos no lugar.
-- Coordenadas fora de 0 a 1 ou vista desconhecida retornam `400 Bad Request`. Equídeo inexistente ou característica de outro equídeo retornam `404 Not Found`.
+- Coordenadas fora de 0 a 1 retornam `400 Bad Request`. Equídeo inexistente ou característica de outro equídeo retornam `404 Not Found`.
 - Quando o resumo é removido, as características dele são apagadas junto.
 
 ## Estrutura do projeto

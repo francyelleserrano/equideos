@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { v4 as uuidv4 } from 'uuid';
-import { Caracteristica, VistaCaracteristica } from '../entities/caracteristica.entity';
+import { Caracteristica } from '../entities/caracteristica.entity';
 import { Equideo } from '../entities/equideo.entity';
 import { CaracteristicaDto } from './caracteristica.dto';
 
@@ -46,7 +46,6 @@ export class CaracteristicaService {
         return {
             equideoId,
             nome: dto.nome,
-            vista: dto.vista,
             coordenadaX: dto.coordenadaX,
             coordenadaY: dto.coordenadaY,
             imagem: dto.imagem ?? null,
@@ -54,12 +53,12 @@ export class CaracteristicaService {
         };
     }
 
-    async findByEquideo(equideoId: string, vista?: VistaCaracteristica): Promise<Caracteristica[]> {
+    async findByEquideo(equideoId: string): Promise<Caracteristica[]> {
         await this.findEquideo(equideoId);
 
         return await this.caracteristicaRepository.find({
-            where: vista ? { equideoId, vista } : { equideoId },
-            order: { vista: 'ASC', nome: 'ASC' },
+            where: { equideoId },
+            order: { nome: 'ASC' },
         });
     }
 

@@ -8,7 +8,7 @@ async function erros(corpo: object): Promise<string[]> {
 }
 
 describe('CaracteristicaDto', () => {
-  const valido = { nome: ' Estrela ', vista: 'frente', coordenadaX: 0, coordenadaY: 1 };
+  const valido = { nome: ' Estrela ', coordenadaX: 0, coordenadaY: 1 };
 
   it('should accept a valid body, including the edges 0 and 1', async () => {
     await expect(erros(valido)).resolves.toEqual([]);
@@ -21,10 +21,6 @@ describe('CaracteristicaDto', () => {
 
   it('should reject coordinates that are not numbers', async () => {
     await expect(erros({ ...valido, coordenadaX: '0.5' })).resolves.toEqual(['coordenadaX']);
-  });
-
-  it('should reject an unknown vista', async () => {
-    await expect(erros({ ...valido, vista: 'topo' })).resolves.toEqual(['vista']);
   });
 
   it('should reject an empty nome', async () => {
