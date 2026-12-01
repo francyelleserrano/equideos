@@ -23,6 +23,16 @@ describe('CaracteristicaDto', () => {
     await expect(erros({ ...valido, coordenadaX: '0.5' })).resolves.toEqual(['coordenadaX']);
   });
 
+  it('should accept an optional descricao, trimming spaces', async () => {
+    const corpo = { ...valido, descricao: '  Estrela pequena  ' };
+    await expect(erros(corpo)).resolves.toEqual([]);
+    expect(plainToInstance(CaracteristicaDto, corpo).descricao).toBe('Estrela pequena');
+  });
+
+  it('should reject a descricao that is not text', async () => {
+    await expect(erros({ ...valido, descricao: 123 })).resolves.toEqual(['descricao']);
+  });
+
   it('should reject an empty nome', async () => {
     await expect(erros({ ...valido, nome: '   ' })).resolves.toEqual(['nome']);
   });

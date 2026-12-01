@@ -46,6 +46,7 @@ export class CaracteristicaService {
         return {
             equideoId,
             nome: dto.nome,
+            descricao: dto.descricao || null,
             coordenadaX: dto.coordenadaX,
             coordenadaY: dto.coordenadaY,
             imagem: dto.imagem ?? null,

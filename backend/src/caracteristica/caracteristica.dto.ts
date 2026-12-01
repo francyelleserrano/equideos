@@ -15,6 +15,12 @@ export class CaracteristicaDto {
     @MaxLength(256)
     nome!: string;
 
+    // Descrição livre da característica; texto vazio é salvo como null
+    @IsOptional()
+    @Transform(semEspacos)
+    @IsString()
+    descricao?: string | null;
+
     @IsNumber({}, { message: coordenada('x') })
     @Min(0, { message: coordenada('x') })
     @Max(1, { message: coordenada('x') })

@@ -49,7 +49,7 @@ CREATE TABLE `caracteristica` (
   `id` VARCHAR(36) NOT NULL,
   `equideo_id` VARCHAR(36) NOT NULL,
   `nome` VARCHAR(256) NOT NULL,
-  `vista` VARCHAR(16) NOT NULL,
+  `descricao` TEXT NULL,
   `coordenada_x` FLOAT NOT NULL,
   `coordenada_y` FLOAT NOT NULL,
   `imagem` VARCHAR(512) NULL,

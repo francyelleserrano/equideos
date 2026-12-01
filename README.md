@@ -391,7 +391,7 @@ Regras:
 
 ### Características
 
-As características são símbolos pré-prontos (marcas, cicatrizes, redemoinhos etc.) que a pessoa arrasta até o desenho do cavalo no resumo. O catálogo de símbolos fica no front; o back guarda cada símbolo posicionado: qual é (`nome`, `imagem`, `alt`) e onde está no desenho (`coordenadaX`, `coordenadaY`).
+As características são símbolos pré-prontos (marcas, cicatrizes, redemoinhos etc.) que a pessoa arrasta até o desenho do cavalo no resumo. O catálogo de símbolos fica no front; o back guarda cada símbolo posicionado: qual é (`nome`, `descricao`, `imagem`, `alt`) e onde está no desenho (`coordenadaX`, `coordenadaY`).
 
 Cada "ok" salva um símbolo: `POST` ao posicionar um novo, `PUT` ao confirmar depois de movê-lo. As rotas usam o **id do equídeo** (o mesmo do resumo).
 
@@ -405,6 +405,7 @@ Cada "ok" salva um símbolo: `POST` ao posicionar um novo, `PUT` ao confirmar de
 | Campo         | Obrigatório | Descrição                                                              |
 | ------------- | :---------: | ---------------------------------------------------------------------- |
 | `nome`        |     ✅      | Nome do símbolo, até 256 caracteres                                      |
+| `descricao`   |             | Descrição livre da característica (ex.: tamanho, cor, localização)       |
 | `coordenadaX` |     ✅      | Posição horizontal, de `0` (borda esquerda) a `1` (borda direita) do desenho |
 | `coordenadaY` |     ✅      | Posição vertical, de `0` (topo) a `1` (base) do desenho                  |
 | `imagem`      |             | Caminho ou URL da imagem do símbolo no front                             |
@@ -426,7 +427,7 @@ simbolo.style.top = `${coordenadaY * 100}%`;
 curl -X POST http://localhost:3000/caracteristica/<equideoId> \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"nome": "Estrela", "coordenadaX": 0.42, "coordenadaY": 0.18, "imagem": "/simbolos/estrela.svg"}'
+  -d '{"nome": "Estrela", "descricao": "Estrela pequena, no centro da testa", "coordenadaX": 0.42, "coordenadaY": 0.18, "imagem": "/simbolos/estrela.svg"}'
 ```
 
 ```json
@@ -434,6 +435,7 @@ curl -X POST http://localhost:3000/caracteristica/<equideoId> \
   "id": "5c9e0f2a-...",
   "equideoId": "<equideoId>",
   "nome": "Estrela",
+  "descricao": "Estrela pequena, no centro da testa",
   "coordenadaX": 0.42,
   "coordenadaY": 0.18,
   "imagem": "/simbolos/estrela.svg",

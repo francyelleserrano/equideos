@@ -20,6 +20,9 @@ export class Caracteristica {
     @Column({ type: "varchar", length: 256 })
     nome!: string;
 
+    @Column({ type: "text", nullable: true })
+    descricao!: string | null;
+
     // Coordenadas relativas (0 a 1) à largura e à altura do desenho, a partir do canto superior esquerdo
     @Column({ type: "float", name: "coordenada_x" })
     coordenadaX!: number;

@@ -58,7 +58,8 @@ describe('CaracteristicaService', () => {
       expect(result).toMatchObject({
         equideoId,
         nome: 'Estrela',
-            coordenadaX: 0.42,
+        descricao: null,
+        coordenadaX: 0.42,
         coordenadaY: 0.18,
         imagem: '/simbolos/estrela.svg',
         alt: 'Estrela',
@@ -73,6 +74,14 @@ describe('CaracteristicaService', () => {
 
       expect(result.alt).toBe('Estrela na testa');
       expect(result.imagem).toBeNull();
+    });
+
+    it('should save the descricao when sent', async () => {
+      mockEquideoRepository.findOneBy.mockResolvedValueOnce(equideo);
+
+      const result = await service.create(equideoId, { ...caracteristica, descricao: 'Estrela pequena, no centro da testa' });
+
+      expect(result.descricao).toBe('Estrela pequena, no centro da testa');
     });
 
     it('should reject a nonexistent equídeo', async () => {
