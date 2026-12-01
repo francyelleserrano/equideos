@@ -366,7 +366,7 @@ Acompanha o ciclo reprodutivo de cada égua: cobertura, confirmação da prenhez
 | `nomeReprodutor`         | _(opcional)_ nome do garanhão, quando ele não tem resumo (ex.: sêmen comprado) |
 | `dataCobertura`          | _(opcional)_ data `AAAA-MM-DD`; não pode ser no futuro                 |
 | `dataConfirmacaoPrenhez` | _(opcional)_ data `AAAA-MM-DD`; não pode ser no futuro nem antes da cobertura |
-| `dataPrevistaParto`      | _(opcional)_ se não for enviada, é calculada como cobertura + 340 dias |
+| `dataPrevistaParto`      | _(opcional)_ se não for enviada, é calculada como cobertura + 330 dias |
 | `dataParto`              | _(opcional)_ data `AAAA-MM-DD`; não pode ser no futuro nem antes da cobertura ou da confirmação |
 | `situacao`               | _(opcional)_ `"Em andamento"` (padrão), `"Concluída"` ou `"Interrompida"` |
 

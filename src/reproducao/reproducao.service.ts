@@ -27,10 +27,10 @@ export class ReproducaoService {
         return this.formatarData(new Date());
     }
 
-    // Calcula a data prevista do parto considerando aproximadamente 340 dias após a cobertura.
+    // Calcula a data prevista do parto considerando aproximadamente 330 dias após a cobertura.
     private calcularDataPrevistaParto(dataCobertura: string): string {
         const data = new Date(`${dataCobertura}T12:00:00`);
-        data.setDate(data.getDate() + 340);
+        data.setDate(data.getDate() + 330);
 
         return this.formatarData(data);
     }

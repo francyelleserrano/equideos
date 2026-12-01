@@ -64,13 +64,13 @@ describe('ReproducaoService', () => {
   });
 
   describe('create', () => {
-    it('should calculate the dataPrevistaParto as cobertura + 340 days', async () => {
+    it('should calculate the dataPrevistaParto as cobertura + 330 days', async () => {
       mockEquideoRepository.findOneBy.mockResolvedValueOnce(egua);
       mockReproducaoRepository.findOneBy.mockResolvedValueOnce(null);
 
       const result = await service.create(eguaId, reproducao);
 
-      expect(result.dataPrevistaParto).toBe('2026-12-16');
+      expect(result.dataPrevistaParto).toBe('2026-12-06');
       expect(result.situacao).toBe(SituacaoReproducao.EM_ANDAMENTO);
     });
 
