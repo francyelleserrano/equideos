@@ -2,7 +2,17 @@
 
 O presente projeto visa substituir o atual controle zootécnico manual (realizado em cadernos) por um aplicativo digital focado na equideocultura. O sistema servirá como um catálogo de fichas individuais virtuais, centralizando todas as informações de cada animal do plantel, facilitando a busca, a rotina e o manejo no setor.
 
-Este repositório contém a **API backend**, construída com [NestJS](https://nestjs.com/), TypeORM e SQLite.
+Este repositório reúne o **backend** (API em [NestJS](https://nestjs.com/), TypeORM e SQLite) e o **frontend** do aplicativo.
+
+```
+equideos/
+├── backend/             # API NestJS (código, testes, .env, uploads)
+├── frontend/            # Aplicativo frontend
+├── database/            # Dockerfile e diagramas do banco
+└── docker-compose.yml
+```
+
+As instruções abaixo se referem ao backend e devem ser executadas dentro da pasta `backend/`.
 
 ## Tecnologias
 
@@ -22,13 +32,13 @@ Este repositório contém a **API backend**, construída com [NestJS](https://ne
 
 ```bash
 git clone https://github.com/francyelleserrano/equideos.git
-cd equideos
+cd equideos/backend
 npm install
 ```
 
 ## Configuração
 
-Copie o arquivo de exemplo e ajuste os valores:
+Dentro de `backend/`, copie o arquivo de exemplo e ajuste os valores:
 
 ```bash
 cp .env.example .env
@@ -435,7 +445,7 @@ curl -X POST http://localhost:3000/caracteristica/<equideoId> \
 - Coordenadas fora de 0 a 1 retornam `400 Bad Request`. Equídeo inexistente ou característica de outro equídeo retornam `404 Not Found`.
 - Quando o resumo é removido, as características dele são apagadas junto.
 
-## Estrutura do projeto
+## Estrutura do backend
 
 ```
 src/
