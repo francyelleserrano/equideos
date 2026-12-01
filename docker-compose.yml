@@ -1,0 +1,10 @@
+services:
+  database:
+    image: equideos-database:latest
+    container_name: equideos-database
+    restart: unless-stopped
+    volumes:
+      - database_data:/database
+
+volumes:
+  database_data:

@@ -20,7 +20,7 @@ import { AuthGuard } from './auth/auth.guard';
 
     TypeOrmModule.forRoot({
       type: 'better-sqlite3',
-      database:'database.sqlite',
+      database: process.env.DB_PATH || '/database/database.sqlite',
       autoLoadEntities: true,
       synchronize: true,
     }),
