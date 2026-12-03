@@ -18,4 +18,8 @@ services:
 
 volumes:
   equideos_db:
+    external: true
+    name: equideos-db
   equideos_uploads:
+    external: true
+    name: equideos-uploads
