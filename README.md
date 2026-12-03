@@ -49,6 +49,7 @@ cp .env.example .env
 | `JWT_SECRET`          | Chave usada para assinar os tokens JWT          | `uma-chave-forte` |
 | `JWT_EXPIRATION_TIME` | Tempo de validade do token, em segundos         | `3600`         |
 | `PORT` _(opcional)_   | Porta do servidor (padrão: `3000`)              | `3000`         |
+| `DB_PATH` _(opcional)_ | Caminho do arquivo SQLite (padrão: `database.sqlite`, dentro de `backend/`) | `/database/database.sqlite` |
 | `CORS_ORIGINS` _(opcional)_ | Origens do front autorizadas a chamar a API, separadas por vírgula. Se ficar vazio, aceita qualquer porta de `localhost`/`127.0.0.1` | `http://localhost:5173,https://equideos.app` |
 | `SUPER_ADMIN_NOME` _(opcional)_  | Nome do super admin, criado ao iniciar se ainda não houver nenhum | `Maria Souza` |
 | `SUPER_ADMIN_EMAIL` _(opcional)_ | Email de login do super admin | `maria@exemplo.com` |
@@ -56,7 +57,7 @@ cp .env.example .env
 
 > A aplicação não inicia se `JWT_SECRET` ou `JWT_EXPIRATION_TIME` estiverem ausentes.
 
-O banco `database.sqlite` é criado automaticamente na raiz do projeto. Como `synchronize: true` está ativo, o esquema das tabelas é ajustado às entidades a cada inicialização — use apenas em desenvolvimento.
+O banco `database.sqlite` é criado automaticamente dentro de `backend/` (ou no caminho definido em `DB_PATH`; a pasta precisa existir ou poder ser criada pelo seu usuário). Como `synchronize: true` está ativo, o esquema das tabelas é ajustado às entidades a cada inicialização — use apenas em desenvolvimento.
 
 ## Executando
 
