@@ -1,10 +1,21 @@
+# Ambiente local para testar a imagem do backend como ela roda na DTI.
+# O banco SQLite e as fotos ficam em volumes montados no próprio container.
 services:
-  database:
-    image: equideos-database:latest
-    container_name: equideos-database
+  backend:
+    build: ./backend
+    image: equideos-backend:latest
+    container_name: equideos-backend
     restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      # Sobrescreve o DB_PATH do .env: o banco precisa ficar dentro do volume
+      DB_PATH: /database/database.sqlite
+    ports:
+      - "3000:3000"
     volumes:
-      - database_data:/database
+      - equideos_db:/database
+      - equideos_uploads:/usr/src/app/uploads
 
 volumes:
-  database_data:
+  equideos_db:
+  equideos_uploads:

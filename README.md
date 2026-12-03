@@ -8,8 +8,8 @@ Este repositório reúne o **backend** (API em [NestJS](https://nestjs.com/), Ty
 equideos/
 ├── backend/             # API NestJS (código, testes, .env, uploads)
 ├── frontend/            # Aplicativo frontend
-├── database/            # Dockerfile e diagramas do banco
-└── docker-compose.yml
+├── database/            # Diagramas do banco
+└── docker-compose.yml   # Sobe o backend com os volumes do banco e das fotos
 ```
 
 As instruções abaixo se referem ao backend e devem ser executadas dentro da pasta `backend/`.

@@ -1,0 +1,14 @@
+node_modules
+dist
+uploads
+*.sqlite
+*.log
+npm-debug.log*
+coverage
+test
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore
+.git
