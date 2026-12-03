@@ -6,11 +6,11 @@ import { Repository } from 'typeorm';
 import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
+import { Raca } from '../entities/raca.entity';
 import { Reproducao } from '../entities/reproducao.entity';
 import { StorageService } from '../common/storage/storage.service';
 import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
-import { AutocompleteParameters } from '../common/autocomplete/autocomplete.dto';
-import { normalizar, sugerir } from '../common/autocomplete/autocomplete';
+import { normalizar } from '../common/autocomplete/autocomplete';
 
 @Injectable()
 export class ResumoService {
@@ -21,6 +21,8 @@ export class ResumoService {
         private readonly fotoRepository: Repository<Foto>,
         @InjectRepository(Pelagem)
         private readonly pelagemRepository: Repository<Pelagem>,
+        @InjectRepository(Raca)
+        private readonly racaRepository: Repository<Raca>,
         @InjectRepository(Reproducao)
         private readonly reproducaoRepository: Repository<Reproducao>,
         private readonly storageService: StorageService,
@@ -33,6 +35,17 @@ export class ResumoService {
         if (!pelagem) {
             throw new HttpException(
                 `Pelagem com id ${pelagemId} não encontrada`,
+                HttpStatus.BAD_REQUEST
+            );
+        }
+    }
+
+    private async validarRaca(racaId: string): Promise<void> {
+        const raca = await this.racaRepository.findOneBy({ id: racaId });
+
+        if (!raca) {
+            throw new HttpException(
+                `Raça com id ${racaId} não encontrada`,
                 HttpStatus.BAD_REQUEST
             );
         }
@@ -116,6 +129,7 @@ export class ResumoService {
     async create(resumo : ResumoDto): Promise<Equideo> {
         this.validarDataNascimento(resumo.dataNascimento);
         await this.validarPelagem(resumo.pelagemId);
+        await this.validarRaca(resumo.racaId);
         await this.validarFiliacao(resumo);
 
         resumo.id = uuidv4();
@@ -124,7 +138,7 @@ export class ResumoService {
             nome: resumo.nome,
             sexo: resumo.sexo,
             dataNascimento: resumo.dataNascimento,
-            raca: resumo.raca,
+            racaId: resumo.racaId,
             pelagemId: resumo.pelagemId,
             ...this.montarFiliacao(resumo),
         });
@@ -141,8 +155,8 @@ export class ResumoService {
     async findById(id: string): Promise<Equideo> {
         const foundResumo = await this.equideoRepository.findOne({
             where: { id },
-            relations: { fotos: true, pelagem: true, pai: true, mae: true, caracteristicas: true },
-            // Traz a pelagem mesmo que tenha sido excluída (soft delete)
+            relations: { fotos: true, pelagem: true, raca: true, pai: true, mae: true, caracteristicas: true },
+            // Traz a pelagem e a raça mesmo que tenham sido excluídas (soft delete)
             withDeleted: true,
         });
 
@@ -158,8 +172,8 @@ export class ResumoService {
 
     async findAll(params: FindAllParameters): Promise<Equideo[]> {
         const resumos = await this.equideoRepository.find({
-            relations: { fotos: true, pelagem: true, pai: true, mae: true },
-            // Traz a pelagem mesmo que tenha sido excluída (soft delete)
+            relations: { fotos: true, pelagem: true, raca: true, pai: true, mae: true },
+            // Traz a pelagem e a raça mesmo que tenham sido excluídas (soft delete)
             withDeleted: true,
         });
 
@@ -170,7 +184,11 @@ export class ResumoService {
                 match = false;
             }
 
-            if (params.raca != undefined && !f.raca.toLowerCase().includes(params.raca.toLowerCase())) {
+            if (params.racaId != undefined && f.racaId !== params.racaId) {
+                match = false;
+            }
+
+            if (params.raca != undefined && !normalizar(f.raca?.nome ?? '').includes(normalizar(params.raca))) {
                 match = false;
             }
 
@@ -180,21 +198,6 @@ export class ResumoService {
 
             return match;
         });
-    }
-
-    // Raças já usadas no plantel, sem repetição (ignorando maiúsculas e acentos), para autocomplete
-    async findRacas(params: AutocompleteParameters = {}): Promise<string[]> {
-        const equideos = await this.equideoRepository.find({ select: { raca: true } });
-
-        const racas = new Map<string, string>();
-        for (const { raca } of equideos) {
-            const chave = normalizar(raca ?? '');
-            if (chave && !racas.has(chave)) {
-                racas.set(chave, raca.trim());
-            }
-        }
-
-        return sugerir([...racas.values()], (r) => r, params.q, params.limite);
     }
 
     async update(resumo: ResumoDto): Promise<Equideo> {
@@ -208,6 +211,10 @@ export class ResumoService {
             if (resumo.pelagemId !== foundResumo.pelagemId) {
                 await this.validarPelagem(resumo.pelagemId);
             }
+            // o mesmo vale para a raça
+            if (resumo.racaId !== foundResumo.racaId) {
+                await this.validarRaca(resumo.racaId);
+            }
             await this.validarFiliacao(resumo);
 
             await this.equideoRepository.save({
@@ -215,7 +222,7 @@ export class ResumoService {
                 nome: resumo.nome,
                 sexo: resumo.sexo,
                 dataNascimento: resumo.dataNascimento,
-                raca: resumo.raca,
+                racaId: resumo.racaId,
                 pelagemId: resumo.pelagemId,
                 ...this.montarFiliacao(resumo),
             });

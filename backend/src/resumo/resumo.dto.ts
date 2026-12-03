@@ -26,11 +26,8 @@ export class ResumoDto {
     @IsDateString({ strict: true }, { message: 'A data de nascimento não é uma data válida' })
     dataNascimento!: string;
 
-    @IsNotEmpty()
-    @IsString()
-    @MaxLength(256)
-    @MinLength(3)
-    raca!: string;
+    @IsUUID()
+    racaId!: string;
 
     @IsUUID()
     pelagemId!: string;
@@ -69,6 +66,7 @@ export class AddFotosUrlsDto {
 
 export interface FindAllParameters {
     sexo: ResumoSexoEnum;
+    racaId: string;
     raca: string;
     pelagemId: string;
 }

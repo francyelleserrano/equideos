@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Equideo } from '../entities/equideo.entity';
 import { Foto } from '../entities/foto.entity';
 import { Pelagem } from '../entities/pelagem.entity';
+import { Raca } from '../entities/raca.entity';
 import { Reproducao } from '../entities/reproducao.entity';
 import { StorageService } from '../common/storage/storage.service';
 import { FichaSanitariaService } from '../ficha-sanitaria/ficha-sanitaria.service';
@@ -33,6 +34,13 @@ describe('ResumoService', () => {
     findOneBy: jest.fn(),
   };
 
+  const racaId = '7d1c2a3b-0000-4000-8000-000000000000';
+
+  // Por padrão a raça existe; os testes de raça inexistente sobrescrevem com null
+  const mockRacaRepository = {
+    findOneBy: jest.fn(),
+  };
+
   const mockReproducaoRepository = {
     update: jest.fn(),
   };
@@ -50,12 +58,13 @@ describe('ResumoService', () => {
     nome: 'Trovão',
     sexo: ResumoSexoEnum.M,
     dataNascimento: '2020-03-15',
-    raca: 'Mangalarga Marchador',
+    racaId,
     pelagemId: '3f2b8c1e-0000-4000-8000-000000000000',
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockRacaRepository.findOneBy.mockResolvedValue({ id: racaId, nome: 'Mangalarga Marchador' });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -71,6 +80,10 @@ describe('ResumoService', () => {
         {
           provide: getRepositoryToken(Pelagem),
           useValue: mockPelagemRepository,
+        },
+        {
+          provide: getRepositoryToken(Raca),
+          useValue: mockRacaRepository,
         },
         {
           provide: getRepositoryToken(Reproducao),
@@ -262,24 +275,49 @@ describe('ResumoService', () => {
     });
   });
 
-  describe('findRacas', () => {
-    beforeEach(() => {
-      mockEquideoRepository.find.mockResolvedValueOnce([
-        { raca: 'Mangalarga Marchador' },
-        { raca: 'crioulo' },
-        { raca: 'Crioulo ' },
-        { raca: 'Árabe' },
-        { raca: 'arabe' },
-      ]);
+  describe('raça', () => {
+    it('should save the racaId on create', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: resumo.pelagemId, nome: 'Tordilho' });
+      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id: 'novo-id' });
+
+      await service.create({ ...resumo });
+
+      expect(mockRacaRepository.findOneBy).toHaveBeenCalledWith({ id: racaId });
+      expect(mockEquideoRepository.save).toHaveBeenCalledWith(expect.objectContaining({ racaId }));
     });
 
-    it('should list distinct raças ignoring case and accents', async () => {
-      await expect(service.findRacas()).resolves.toEqual(['Árabe', 'crioulo', 'Mangalarga Marchador']);
-      expect(mockEquideoRepository.find).toHaveBeenCalledWith({ select: { raca: true } });
+    it('should reject a nonexistent raça on create', async () => {
+      mockPelagemRepository.findOneBy.mockResolvedValueOnce({ id: resumo.pelagemId, nome: 'Tordilho' });
+      mockRacaRepository.findOneBy.mockResolvedValueOnce(null);
+
+      await expect(service.create({ ...resumo })).rejects.toThrow('Raça com id');
+      expect(mockEquideoRepository.save).not.toHaveBeenCalled();
     });
 
-    it('should filter raças by the typed term', async () => {
-      await expect(service.findRacas({ q: 'cri' })).resolves.toEqual(['crioulo']);
+    it('should keep a raça that was soft deleted when updating', async () => {
+      const id = '9a9a9a9a-0000-4000-8000-000000000000';
+      mockEquideoRepository.findOneBy.mockResolvedValueOnce({ ...resumo, id });
+      mockEquideoRepository.findOne.mockResolvedValueOnce({ ...resumo, id });
+
+      await service.update({ ...resumo, id });
+
+      expect(mockRacaRepository.findOneBy).not.toHaveBeenCalled();
+      expect(mockEquideoRepository.save).toHaveBeenCalledWith(expect.objectContaining({ racaId }));
+    });
+
+    it('should filter by racaId and by part of the raça nome, ignoring accents', async () => {
+      const equideos = [
+        { id: '1', sexo: 'M', pelagemId: 'p', racaId: 'r1', raca: { id: 'r1', nome: 'Árabe' } },
+        { id: '2', sexo: 'F', pelagemId: 'p', racaId: 'r2', raca: { id: 'r2', nome: 'Crioulo' } },
+      ];
+      mockEquideoRepository.find.mockResolvedValue(equideos);
+
+      const porId = await service.findAll({ racaId: 'r2' } as any);
+      const porNome = await service.findAll({ raca: 'arab' } as any);
+
+      expect(porId.map((e) => e.id)).toEqual(['2']);
+      expect(porNome.map((e) => e.id)).toEqual(['1']);
+      mockEquideoRepository.find.mockResolvedValue([]);
     });
   });
 });

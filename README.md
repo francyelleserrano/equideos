@@ -159,7 +159,6 @@ Toda conta nova (inclusive a do super admin criada pelo `.env`) começa com uma 
 | ------ | ----------------------------- | ------ | ------------------------------------------------------- |
 | POST   | `/resumo`                     | admin  | Cria um resumo                                           |
 | GET    | `/resumo`                     | todos  | Lista os resumos (com filtros opcionais, ver abaixo)   |
-| GET    | `/resumo/racas`               | todos  | Sugere raças já cadastradas (autocomplete, ver abaixo)  |
 | GET    | `/resumo/:id`                 | todos  | Busca um resumo pelo id                                  |
 | PUT    | `/resumo`                     | admin  | Atualiza um resumo (o `id` vai no corpo)                 |
 | DELETE | `/resumo/:id`                 | admin  | Remove o resumo e os arquivos de foto associados        |
@@ -176,7 +175,7 @@ Toda conta nova (inclusive a do super admin criada pelo `.env`) começa com uma 
   "nome": "Trovão",
   "sexo": "M",
   "dataNascimento": "2018-03-15",
-  "raca": "Mangalarga Marchador",
+  "racaId": "7d1c2a3b-0000-4000-8000-000000000000",
   "pelagemId": "3f2b8c1e-0000-4000-8000-000000000000",
   "paiId": "11111111-0000-4000-8000-000000000000",
   "nomeMae": "Lua (Haras Vizinho)",
@@ -190,7 +189,7 @@ Toda conta nova (inclusive a do super admin criada pelo `.env`) começa com uma 
 | `nome`      | Texto, 3 a 256 caracteres                               |
 | `sexo`      | `M` ou `F` (minúsculas são aceitas e convertidas)       |
 | `dataNascimento` | Data no formato `AAAA-MM-DD`; não pode ser no futuro |
-| `raca`      | Texto, 3 a 256 caracteres                               |
+| `racaId`    | UUID de uma raça cadastrada (ver [Raças](#raças)); um id inexistente retorna `400` |
 | `pelagemId` | UUID de uma pelagem cadastrada (ver [Pelagens](#pelagens)); um id inexistente retorna `400` |
 | `paiId`     | _(opcional)_ UUID do resumo do pai; precisa ser um macho |
 | `maeId`     | _(opcional)_ UUID do resumo da mãe; precisa ser uma fêmea |
@@ -209,7 +208,7 @@ A API retorna `400` se o id não existir, se o pai não for macho, se a mãe nã
 
 #### Filtros da listagem
 
-`GET /resumo` aceita os parâmetros de consulta `sexo`, `raca` e `pelagemId`, que podem ser combinados:
+`GET /resumo` aceita os parâmetros de consulta `sexo`, `racaId`, `raca` e `pelagemId`, que podem ser combinados:
 
 ```bash
 curl "http://localhost:3000/resumo?sexo=F&raca=crioulo" \
@@ -227,24 +226,39 @@ curl -X POST http://localhost:3000/resumo/<id>/fotos \
 
 São aceitos os formatos jpg, jpeg, png, gif e webp. Os arquivos são salvos na pasta `uploads/` e servidos em `http://localhost:3000/uploads/<arquivo>`. Enviar e remover fotos é restrito ao admin; já os arquivos em `/uploads` podem ser abertos sem token, para que funcionem direto numa tag `<img>`.
 
-#### Autocomplete de raças
+### Raças
 
-A raça é um texto livre no resumo. `GET /resumo/racas` devolve as raças já usadas no plantel, sem repetição, para o campo sugerir valores enquanto a pessoa digita.
+| Método | Rota        | Acesso | Descrição                                     |
+| ------ | ----------- | ------ | --------------------------------------------- |
+| POST   | `/raca`     | admin  | Cadastra uma raça (`nome`, 3 a 256 caracteres) |
+| GET    | `/raca`     | todos  | Lista as raças cadastradas, em ordem alfabética; com `q`, funciona como autocomplete |
+| PUT    | `/raca/:id` | admin  | Renomeia a raça (`{ "nome": "..." }`); o novo nome aparece em todos os equídeos dela |
+| DELETE | `/raca/:id` | admin  | Remove a raça da lista                          |
 
-| Parâmetro | Descrição                                                    |
-| --------- | ------------------------------------------------------------ |
-| `q`       | Trecho digitado. Ignora maiúsculas e acentos                  |
-| `limite`  | Máximo de sugestões, de 1 a 50 (padrão: 10)                   |
-
-As raças que começam com o trecho vêm primeiro, depois as que apenas o contêm, cada grupo em ordem alfabética.
+Cadastre as raças antes de criar os resumos e use o `id` retornado no campo `racaId`. Nomes repetidos são recusados (`409 Conflict`), mesmo com maiúsculas, minúsculas ou acentos diferentes ("Árabe" e "arabe" são a mesma raça). Uma raça inexistente retorna `404 Not Found`.
 
 ```bash
-curl "http://localhost:3000/resumo/racas?q=man" -H "Authorization: Bearer <token>"
+curl -X POST http://localhost:3000/raca \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"nome": "Mangalarga Marchador"}'
 ```
 
 ```json
-["Mangalarga Marchador", "Mangalarga Paulista"]
+{ "id": "7d1c2a3b-...", "nome": "Mangalarga Marchador" }
 ```
+
+Para autocomplete, envie `q` (e, se quiser, `limite`, de 1 a 50, padrão 10). A busca ignora maiúsculas e acentos, e as raças que começam com o trecho vêm primeiro.
+
+```bash
+curl "http://localhost:3000/raca?q=man" -H "Authorization: Bearer <token>"
+```
+
+A remoção é lógica (soft delete): a raça some da listagem e não pode ser escolhida em novos resumos, mas os equídeos que já a usam continuam mostrando o nome dela. Na resposta do resumo, a raça vem no objeto `raca` (`{ "id", "nome" }`), junto com o `racaId`.
+
+#### Migração das raças antigas
+
+Antes deste cadastro, a raça era um texto livre no resumo. Ao iniciar, a API converte esses textos automaticamente: cada raça diferente (ignorando maiúsculas, acentos e espaços nas pontas) vira uma raça cadastrada, e os equídeos passam a apontar para ela. A conversão roda só para os equídeos que ainda não têm `racaId` e não precisa de nenhuma ação manual. O texto antigo continua guardado na coluna `raca` da tabela, mas não aparece mais na API.
 
 ### Pelagens
 
@@ -457,8 +471,9 @@ src/
 ├── auth/                   # Login, AuthGuard e decorador @Public()
 ├── users/                  # Cadastro de usuários (entidade Usuario)
 ├── resumo/                 # Resumo dos equídeos (rotas /resumo)
-├── entities/               # Entidades compartilhadas: Equideo, Foto, Pelagem, Local, FichaSanitaria, Atendimento, Vacinacao, Reproducao, Caracteristica
+├── entities/               # Entidades compartilhadas: Equideo, Foto, Pelagem, Raca, Local, FichaSanitaria, Atendimento, Vacinacao, Reproducao, Caracteristica
 ├── pelagem/                # Cadastro e listagem de pelagens
+├── raca/                   # Cadastro de raças e migração das raças em texto
 ├── ficha-sanitaria/        # Ficha sanitária: atendimentos, vacinações e vacinas pendentes
 ├── reproducao/             # Coberturas, prenhez e partos das éguas
 ├── caracteristica/         # Símbolos posicionados no desenho do cavalo

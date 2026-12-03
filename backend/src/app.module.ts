@@ -5,6 +5,7 @@ import { ResumoModule } from './resumo/resumo.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PelagemModule } from './pelagem/pelagem.module';
+import { RacaModule } from './raca/raca.module';
 import { FichaSanitariaModule } from './ficha-sanitaria/ficha-sanitaria.module';
 import { ReproducaoModule } from './reproducao/reproducao.module';
 import { CaracteristicaModule } from './caracteristica/caracteristica.module';
@@ -25,7 +26,7 @@ import { AuthGuard } from './auth/auth.guard';
       synchronize: true,
     }),
 
-    ResumoModule, UsersModule, AuthModule, PelagemModule, FichaSanitariaModule, ReproducaoModule, CaracteristicaModule],
+    ResumoModule, UsersModule, AuthModule, PelagemModule, RacaModule, FichaSanitariaModule, ReproducaoModule, CaracteristicaModule],
   controllers: [AppController],
   providers: [
     AppService,

@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryColumn, ManyToOne, OneToMany, JoinColumn } from "typeorm";
 import { Pelagem } from "./pelagem.entity";
+import { Raca } from "./raca.entity";
 import { Foto } from "./foto.entity";
 import { Caracteristica } from "./caracteristica.entity";
 
@@ -18,8 +19,15 @@ export class Equideo {
     @Column({ type: "date", name: "data_nascimento" })
     dataNascimento!: string;
 
-    @Column({ type: "varchar", length: 256 })
-    raca!: string;
+    @Column({ type: "varchar", length: 36, name: "raca_id", nullable: true })
+    racaId!: string;
+
+    @ManyToOne(() => Raca)
+    @JoinColumn({ name: "raca_id" })
+    raca!: Raca;
+
+    @Column({ type: "varchar", length: 256, name: "raca", nullable: true, select: false })
+    racaTexto?: string | null;
 
     @Column({ type: "varchar", length: 36, name: "pelagem_id" })
     pelagemId!: string;

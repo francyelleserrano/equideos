@@ -12,12 +12,21 @@ CREATE TABLE `pelagem` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+CREATE TABLE `raca` (
+  `id` VARCHAR(36) NOT NULL,
+  `nome` VARCHAR(256) NOT NULL,
+  `deleted_at` DATETIME NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+
 CREATE TABLE `Equídeo` (
   `pk_id_equideo` VARCHAR(36) NOT NULL,
   `nome` VARCHAR(256) NOT NULL,
   `sexo` VARCHAR(1) NOT NULL,
   `data_nascimento` DATE NOT NULL,
-  `raca` VARCHAR(256) NOT NULL,
+  `raca_id` VARCHAR(36) NULL,
+  -- Raça em texto livre, de antes do cadastro de raças; mantida só para a migração
+  `raca` VARCHAR(256) NULL,
   `pelagem_id` VARCHAR(36) NOT NULL,
   `pai_id` VARCHAR(36) NULL,
   `mae_id` VARCHAR(36) NULL,
@@ -25,10 +34,13 @@ CREATE TABLE `Equídeo` (
   `nome_mae` VARCHAR(256) NULL,
   PRIMARY KEY (`pk_id_equideo`),
   INDEX `IDX_equideo_pelagem_id` (`pelagem_id`),
+  INDEX `IDX_equideo_raca_id` (`raca_id`),
   INDEX `IDX_equideo_pai_id` (`pai_id`),
   INDEX `IDX_equideo_mae_id` (`mae_id`),
   CONSTRAINT `FK_equideo_pelagem` FOREIGN KEY (`pelagem_id`)
     REFERENCES `pelagem` (`id`),
+  CONSTRAINT `FK_equideo_raca` FOREIGN KEY (`raca_id`)
+    REFERENCES `raca` (`id`),
   CONSTRAINT `FK_equideo_pai` FOREIGN KEY (`pai_id`)
     REFERENCES `Equídeo` (`pk_id_equideo`) ON DELETE SET NULL,
   CONSTRAINT `FK_equideo_mae` FOREIGN KEY (`mae_id`)
