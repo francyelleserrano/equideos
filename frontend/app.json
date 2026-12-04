@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Projeto Equídeos",
+    "slug": "projeto-equideos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permitir acesso às fotos para anexar imagens dos equídeos."
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Projeto Equídeos",
+      "shortName": "Equídeos",
+      "description": "Fichas individuais do plantel de equídeos",
+      "themeColor": "#1F4D3A",
+      "backgroundColor": "#F2F4EF"
+    },
+    "icon": "./assets/icon.png"
+  }
+}

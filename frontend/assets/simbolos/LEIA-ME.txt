@@ -1,0 +1,15 @@
+SÍMBOLOS DAS CARACTERÍSTICAS (resenha)
+
+Coloque aqui as imagens dos símbolos (PNG de preferência, com fundo transparente; também vale JPG, WEBP e GIF).
+SVG não aparece no celular: salve como PNG.
+
+Depois rode:   npm start        (ou npm run web)
+Se o app já estiver aberto:  npm run simbolos   (em outro terminal) - o catálogo é atualizado sozinho.
+
+O NOME do símbolo vem do nome do arquivo. Os 28 nomes da lista (Estrela, Cordao, Calcado alto 2...) já estão
+cadastrados com acentuação em scripts/nomes-simbolos.json (ex.: "Cordao.png" -> "Cordão",
+"Calcado medio 2.png" -> "Calçado médio 2"). O nome do arquivo pode ter ou não acento, maiúsculas, espaço, _ ou -.
+
+Para um nome novo, só coloque o arquivo: sem entrada no JSON, o nome do arquivo vira o nome do símbolo.
+Para acentuar um nome novo, acrescente uma linha em scripts/nomes-simbolos.json:
+  "chave sem acento e minuscula": "Nome Com Acentuação"
