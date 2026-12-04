@@ -2,7 +2,7 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000';
+const API_URL = (typeof window !== 'undefined' && (window as any).__ENV__?.API_URL) || process.env.EXPO_PUBLIC_API_URL;
 const KEY = 'haras_token';
 const KEY_TROCAR = 'haras_trocar_senha';
 

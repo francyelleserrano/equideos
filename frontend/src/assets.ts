@@ -3,4 +3,4 @@ export const FICHA_IMAGEM = require('../assets/images/ficha-cavalo.png');
 
 // Largura ÷ altura da imagem (ex.: A4 em pé ≈ 0.707). O app tenta detectar sozinho ao carregar;
 // ajuste aqui se a ficha aparecer com sobras brancas nas laterais ou em cima.
-export const FICHA_PROPORCAO = 0.707;
+export const FICHA_PROPORCAO = 1.5777;
