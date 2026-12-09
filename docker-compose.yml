@@ -1,21 +1,34 @@
-# Ambiente local para testar a imagem do backend como ela roda na DTI.
-# O banco SQLite e as fotos ficam em volumes montados no próprio container.
+# Reproduz a implantação na DTI com as imagens publicadas no Docker Hub:
+# frontend e backend na mesma rede Docker. O navegador acessa só o frontend,
+# que repassa /api/ para o backend. O backend não é exposto.
+# O banco SQLite e as fotos ficam em volumes montados no container do backend.
 services:
   backend:
-    build: ./backend
-    image: equideos-backend:latest
+    image: francyelleserrano/equideos-backend:1.1
     container_name: equideos-backend
     restart: unless-stopped
     env_file: ./backend/.env
     environment:
       # Sobrescreve o DB_PATH do .env: o banco precisa ficar dentro do volume
       DB_PATH: /database/database.sqlite
-    ports:
-      - "3000:3000"
     volumes:
       - equideos_db:/database
       - equideos_uploads:/usr/src/app/uploads
 
+  frontend:
+    image: ykold/frontend-equideos:1.0.0
+    container_name: equideos-frontend
+    restart: unless-stopped
+    environment:
+      # Endereço do backend dentro da rede Docker (nome do serviço + porta interna)
+      BACKEND_URL: http://backend:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend
+
+# Volumes já existentes, criados antes do compose. "external" faz o compose
+# usar esses volumes em vez de criar outros vazios com o prefixo do projeto.
 volumes:
   equideos_db:
     external: true

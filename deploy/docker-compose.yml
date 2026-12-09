@@ -1,0 +1,57 @@
+# App Equídeos - implantação na DTI/UFV
+# não depende de .env nem de volumes já existentes.
+# antes de subir, troque os valores marcados com TROCAR.
+#
+#   docker compose up -d
+#
+# Imagens (Docker Hub, públicas):
+#   backend:  francyelleserrano/equideos-backend:1.1  (API NestJS + banco SQLite)
+#   frontend: ykold/frontend-equideos:1.0.0           (app web, nginx)
+#
+# Acesso: só o frontend é exposto. Ele serve o app e repassa /api/ para o
+# backend pela rede interna do Docker. O backend não tem porta exposta.
+
+services:
+  backend:
+    image: francyelleserrano/equideos-backend:1.1
+    container_name: equideos-backend
+    restart: unless-stopped
+    environment:
+      #gere o valor com: openssl rand -hex 32
+      JWT_SECRET: "TROCAR"
+      JWT_EXPIRATION_TIME: "3600"
+      # Super admin criado na primeira inicialização. A senha é provisória:
+      # o sistema exige a troca no primeiro acesso.
+      SUPER_ADMIN_NOME: "TROCAR"
+      SUPER_ADMIN_EMAIL: "TROCAR"
+      SUPER_ADMIN_SENHA: "TROCAR"
+      # Arquivo do banco, dentro do volume abaixo (não alterar)
+      DB_PATH: /database/database.sqlite
+    volumes:
+      - equideos_db:/database                   # banco de dados SQLite
+      - equideos_uploads:/usr/src/app/uploads   # fotos enviadas pelos usuários
+    healthcheck:
+      # A API responde 401 sem login; qualquer resposta abaixo de 500 indica que está no ar
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    image: ykold/frontend-equideos:1.0.0
+    container_name: equideos-frontend
+    restart: unless-stopped
+    environment:
+      # Endereço do backend na rede interna do Docker (não alterar)
+      BACKEND_URL: http://backend:3000
+    ports:
+      # O container escuta na porta 8080 (HTTP). Ajuste a porta do host conforme o proxy da DTI.
+      - "80:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  equideos_db:
+  equideos_uploads:
