@@ -12,6 +12,26 @@
 # backend pela rede interna do Docker. O backend não tem porta exposta.
 
 services:
+  # Inicializa o banco e prepara as pastas persistentes
+  database-init:
+    image: alpine:3.20
+    container_name: equideos-database-init
+    user: "0:0"
+    restart: "no"
+    volumes:
+      - ../database:/seed:ro
+      - equideos_db:/database
+      - equideos_uploads:/uploads
+    command: >
+      sh -c '
+        mkdir -p /database /uploads &&
+        if [ ! -s /database/database.sqlite ]; then
+          cp /seed/database.sqlite /database/database.sqlite;
+        fi &&
+        chown -R 1000:1000 /database /uploads &&
+        chmod 660 /database/database.sqlite
+      '
+
   backend:
     image: francyelleserrano/equideos-backend:1.1
     container_name: equideos-backend
