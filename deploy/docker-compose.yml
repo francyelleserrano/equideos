@@ -12,7 +12,10 @@
 # backend pela rede interna do Docker. O backend não tem porta exposta.
 
 services:
-  # Inicializa o banco e prepara as pastas persistentes
+  # Prepara as pastas persistentes para o usuário do backend (node, uid 1000).
+  # Banco inicial OPCIONAL: se existir ../database/database.sqlite e o volume
+  # ainda não tiver banco, ele é copiado. Sem esse arquivo, o backend cria
+  # sozinho um banco limpo (tabelas, raças e o super admin das variáveis SUPER_ADMIN_*).
   database-init:
     image: alpine:3.20
     container_name: equideos-database-init
@@ -25,17 +28,19 @@ services:
     command: >
       sh -c '
         mkdir -p /database /uploads &&
-        if [ ! -s /database/database.sqlite ]; then
+        if [ ! -s /database/database.sqlite ] && [ -f /seed/database.sqlite ]; then
           cp /seed/database.sqlite /database/database.sqlite;
         fi &&
-        chown -R 1000:1000 /database /uploads &&
-        chmod 660 /database/database.sqlite
+        chown -R 1000:1000 /database /uploads
       '
 
   backend:
     image: francyelleserrano/equideos-backend:1.1
     container_name: equideos-backend
     restart: unless-stopped
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
     environment:
       #gere o valor com: openssl rand -hex 32
       JWT_SECRET: "TROCAR"
